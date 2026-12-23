@@ -24,10 +24,19 @@
           <div class="wordmark"><i data-icon="mark"></i>LINTAS <em>NUSA</em></div>
           <div class="mode"><i></i><span id="mode">Jelajah bebas</span></div>
         </div>
+        <div class="arenaOnly" id="arenaHud">
+          <i id="gateArrow" data-icon="heading"></i>
+          <div><small id="gateLabel"></small><strong id="gateDistance"></strong></div>
+          <div class="points"><small>Skor</small><strong id="arenaScore"></strong></div>
+          <div><small>Kombo</small><strong id="combo"></strong></div>
+          <div id="chain"></div>
+        </div>
         <nav class="command" aria-label="Menu permainan">
           <button id="weather" title="Ganti cuaca (C)" aria-label="Ganti cuaca"><i data-icon="sun"></i><span>Cerah</span></button>
           <button id="openMap" title="Peta wilayah (M)"><i data-icon="map"></i><span>Peta</span><kbd>M</kbd></button>
           <button id="openRace" title="Balapan (B)"><i data-icon="flag"></i><span>Balap</span></button>
+          <button class="arenaOnly" id="leaveArena" title="Kembali ke jalan (T)" aria-label="Kembali ke jalan"><i data-icon="back"></i><span>Kembali</span></button>
+          <button class="arenaOnly" id="resetArena" title="Ulangi arena" aria-label="Ulangi arena"><i data-icon="reset"></i><span>Ulang</span></button>
           <button id="openGarage" title="Garasi (G)" aria-label="Garasi"><i data-icon="car"></i><span>Garasi</span></button>
           <button id="sound" aria-label="Bisukan suara" title="Suara (V)"><i data-icon="sound"></i></button>
           <button id="settings" aria-label="Pengaturan" title="Pengaturan / Jeda (Esc)"><i data-icon="gear"></i></button>
@@ -49,7 +58,7 @@
       </div>
       <button class="navigator" id="mini" aria-label="Buka peta wilayah">
         <canvas id="radar" width="460" height="460"></canvas>
-        <div class="location"><i data-icon="pin"></i><div><strong id="zone">Desa Aruna</strong><small id="street">Jalur Merapi</small></div></div>
+        <div class="location"><i data-icon="pin"></i><i class="arenaOnly" data-icon="trophy"></i><div><strong id="zone">Desa Aruna</strong><small id="street">Jalur Merapi</small></div></div>
       </button>
       <div id="instruments">
         <div class="tach"><canvas width="600" height="210" id="tach"></canvas></div>
@@ -61,8 +70,10 @@
         <div><kbd>A</kbd><kbd>D</kbd>Belok</div>
         <div><kbd>S</kbd>Rem</div>
         <div><kbd>Shift</kbd>Nitro</div>
+        <button id="startArena"><kbd>T</kbd>Arena drift</button>
         <button id="tryCruise"><kbd>R</kbd>Pandu otomatis</button>
       </div>
+      <div id="arenaTip" class="arenaOnly">Belok sambil menahan <kbd>Spasi</kbd> untuk drift</div>
       <div id="touch" aria-label="Kontrol sentuh">
         <div class="pad">
           <button data-key="left" aria-label="Belok kiri"><i data-icon="left"></i></button>
@@ -70,6 +81,7 @@
         </div>
         <div class="pad pedals">
           <button data-key="boost" id="nitroTouch" aria-label="Nitro"><i data-icon="bolt"></i></button>
+          <button data-key="hand" aria-label="Drift, rem tangan"><i data-icon="drift"></i>Drift</button>
           <button data-key="brake" aria-label="Rem atau mundur"><i data-icon="brake"></i>Rem</button>
           <button data-key="gas" aria-label="Gas"><i data-icon="pedal"></i>Gas</button>
         </div>
@@ -126,7 +138,7 @@
         <div class="showroom">
           <header><div><small>Koleksi Nusantara</small><h1>Garasi</h1></div><b id="carPage"></b></header>
           <div class="studio">
-            <div id="carArt" class="carPhoto" role="img"></div>
+            <div id="carArt" role="img"><div class="carPhoto"></div></div>
           </div>
           <nav id="carOptions" aria-label="Pilih mobil"></nav>
         </div>

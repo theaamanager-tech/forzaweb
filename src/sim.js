@@ -16,7 +16,7 @@ const emptyProfile = () => ({visited:[0],records:{},radar:{},meters:0,top:0,over
 const defaults = {sky:0,traffic:true,volume:55,quality:0,motion:true,guide:true,hud:true,model:0}
 
 function load(key, base) {
-  try { return {...base,...JSON.parse(localStorage.getItem('nusa2.'+key))} } catch { return base }
+  try { return {...base,...JSON.parse(localStorage.getItem('nusa2.'+key))} } catch { return {...base} }
 }
 function save(key, val) {
   try {localStorage.setItem('nusa2.'+key,JSON.stringify(val))} catch {}
@@ -39,6 +39,10 @@ export class Drive {
   }
 
   setting(name,value) {
+    if(name==='sky' && this.arena){
+      this.arena.weather=value
+      return
+    }
     this.prefs[name] = value
     if (name === 'sky' && this.run) this.run.weather = value
     if (name === 'traffic') this.spawnCars()
@@ -50,7 +54,7 @@ export class Drive {
   }
 
   get sky() {
-    return this.run?.weather ?? this.prefs.sky
+    return this.arena?.weather ?? this.run?.weather ?? this.prefs.sky
   }
 
   get car() {
@@ -62,6 +66,10 @@ export class Drive {
     this.setting('model',index)
     this.running=this.cruise=this.passing=false
     this.v=this.lateral=this.steer=this.shift=this.skid=this.acc=this.boosting=0
+    if(this.arena){
+      this.arena.slip=this.arena.yaw=0
+      this.arena.prev=null
+    }
     this.gear=1
     this.rpm=930
     this.notify('mode',this.car.name,`${this.car.engine} · ${this.car.drive}`)
@@ -69,6 +77,10 @@ export class Drive {
 
   get road() {
     return roads[this.id]
+  }
+
+  get roadPosition() {
+    return this.arena?.exit??this
   }
 
   get next() {
@@ -133,20 +145,23 @@ export class Drive {
   enterArena() {
     if(this.run)return
     const exit=this.arena?.exit??{id:this.id,s:this.s,lane:this.lane,history:this.history,gps:this.gps,turn:this.turn}
+    const weather=this.arena?.weather
+    if(this.arena)this.persist()
     this.reset(6)
-    this.arena=new Arena(exit)
+    this.arena=new Arena(exit,weather)
     this.cars=[]
   }
 
   leaveArena() {
     if(!this.arena)return
     const {exit}=this.arena
+    this.persist()
     this.reset(exit.id)
     Object.assign(this,exit)
   }
 
   navigate(target) {
-    if(this.arena)this.reset(6)
+    if(this.arena)this.leaveArena()
     if (this.run) {
       this.run = null
       this.finished = false

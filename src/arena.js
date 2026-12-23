@@ -2,6 +2,8 @@ import {clamp,lerp,tau} from './roads.js'
 
 export const bounds = {x:150,z:232}
 export const islands = [[-54,-115,8],[74,-104,10],[-57,8,11],[48,59,9],[-60,113,8],[19,139,11]]
+export const gateWidth = 20
+export const comboTime = 6
 export const gates = [
   [0,-134],[48,-35],[107,76],[32,190],[-81,174],[-111,50],[-32,-58],[-102,-162],[-39,-202]
 ].map(([x,z],i,all)=>{
@@ -11,8 +13,9 @@ export const gates = [
 })
 
 export class Arena {
-  constructor(exit) {
+  constructor(exit,weather=1) {
     this.exit=exit
+    this.weather=weather
     this.x=0
     this.z=-181
     this.angle=this.slip=this.yaw=this.points=this.passed=this.chain=0
@@ -50,16 +53,16 @@ export class Arena {
     const drifting=Math.abs(this.slip)>.21 && speed>7 && !d.hit
     if(drifting){
       this.points+=Math.abs(d.lateral)*dt*12*this.multiplier
-      this.chain=6
+      this.chain=comboTime
     }
     const gate=this.target
     const x=this.x-gate.x,z=this.z-gate.z
-    if(Math.abs(x*gate.dx+z*gate.dz)<1.25 && Math.abs(x*gate.dz-z*gate.dx)<10) {
+    if(Math.abs(x*gate.dx+z*gate.dz)<1.25 && Math.abs(x*gate.dz-z*gate.dx)<gateWidth/2) {
       const bonus=250*this.multiplier
       this.points+=bonus
       this.passed++
       this.streak++
-      this.chain=6
+      this.chain=comboTime
       d.nitro=Math.min(1,d.nitro+.26)
       d.notify('pass',`Gerbang +${bonus}`,this.passed%gates.length?'Nitro +26%':'Satu putaran selesai')
     }

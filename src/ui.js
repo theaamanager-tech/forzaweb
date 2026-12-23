@@ -3,10 +3,12 @@ import {icon,climateIcons} from './icons.js'
 import {roads,clamp,totalLength,distanceText,km,junction,formatTime,pathTo} from './roads.js'
 import {challenges,climates} from './sim.js'
 import {garage} from './cars.js'
+import {gates,comboTime} from './arena.js'
 
 const $=id=>document.getElementById(id)
 const text=(el,val)=>{if(el.textContent!==String(val))el.textContent=val}
 const pad=n=>String(n).padStart(2,'0')
+const points=new Intl.NumberFormat('id-ID',{maximumFractionDigits:0})
 const picture=(element,index)=>element.style.setProperty('--view',`${index/12*100}%`)
 const controls = [
   ['W','Gas'],['S','Rem / mundur'],['A D','Belok'],['Shift','Nitro'],
@@ -58,6 +60,8 @@ export class UI {
       this.drive.selectCar(this.selectedCar)
       this.enterArena()
     }
+    $('startArena').onclick=$('resetArena').onclick=()=>this.enterArena()
+    $('leaveArena').onclick=()=>this.leaveArena()
     $('mini').onclick=()=>this.open('map')
     $('settings').onclick=()=>this.open('prefs')
     $('weather').onclick=()=>this.cycle()
@@ -93,7 +97,8 @@ export class UI {
     }
     $('navigate').onclick=()=>{
       const id=this.map.selected
-      this.drive.navigate(this.drive.gps?.target===id?null:id)
+      const pos=this.drive.roadPosition
+      this.drive.navigate(pos.gps?.target===id?null:id)
       this.fresh()
     }
     $('turnLeft').onclick=()=>this.drive.choose(false)
@@ -153,7 +158,7 @@ export class UI {
     $('volume').nextElementSibling.textContent=d.prefs.volume+'%'
     for(const b of document.querySelectorAll('[data-setting]')) {
       const k=b.dataset.setting,value=k==='cruise'?d.cruise:d.prefs[k]
-      b.disabled=!!d.run && (k==='traffic'||k==='cruise')
+      b.disabled=d.arena?['traffic','cruise','guide'].includes(k):!!d.run && (k==='traffic'||k==='cruise')
       b.setAttribute('aria-checked',String(!!value&&!b.disabled))
       b.querySelector('span').classList.toggle('on',value&&!b.disabled)
     }
@@ -178,7 +183,7 @@ export class UI {
     this.redraw()
   }
   automatic() {
-    if(this.drive.run)return
+    if(this.drive.run||this.drive.arena)return
     this.sound.start()
     this.drive.toggleCruise()
     this.dismiss()
@@ -201,13 +206,16 @@ export class UI {
     for(const btn of document.querySelectorAll('[data-tab]')) {
       const active=btn.dataset.tab===tab
       btn.classList.toggle('on',active)
+      btn.setAttribute('aria-pressed',active)
+      if(active)btn.focus({preventScroll:true})
       $(btn.dataset.tab+'Panel').hidden=!active
     }
     this.tab=tab
     if(tab==='map') {
       this.map.home()
       $('mapStats').textContent=`${km(totalLength)} jalan   /   ${roads.length} wilayah`
-      this.setLocation(this.drive.gps?.target??this.drive.id)
+      const pos=this.drive.roadPosition
+      this.setLocation(pos.gps?.target??pos.id)
     } else if(tab==='race')this.events()
     else if(tab==='garage')this.showCar(garage.indexOf(this.drive.car))
     else this.syncPrefs()
@@ -237,6 +245,7 @@ export class UI {
     $('chooseCar').disabled=locked&&!current
     $('chooseCar').innerHTML=locked&&!current?'Terkunci saat balapan':`${current?'Kembali ke kokpit':'Pakai mobil'}${icon('right')}`
     $('tryArena').hidden=locked
+    $('tryArena').innerHTML=icon('flag')+(this.drive.arena?'Ulangi arena drift':'Coba di arena drift')
     panel.scrollTop=0
   }
   close() {
@@ -248,19 +257,20 @@ export class UI {
   }
   setLocation(id) {
     const d=this.drive,r=roads[id]
+    const pos=d.roadPosition
     this.map.focus(id)
     $('places').value=id
     picture($('placeImage'),id)
     $('placeId').textContent=`${pad(id+1)} / ${r.title}`
     $('placeAbout').textContent=r.about
-    const route=pathTo(d.id,d.s,id)
+    const route=pathTo(pos.id,pos.s,id)
     const at=route.distance<2
     const info=[['Panjang ruas',km(r.length)],['Jarak berkendara',at?'Di sini':distanceText(route.distance)],['Rekor radar',d.profile.radar[id]?d.profile.radar[id]+' km/j':'Belum tercatat']]
     $('details').innerHTML=info.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')
     $('navigate').disabled=at
-    $('navigate').querySelector('span').textContent=d.gps?.target===id?'Batalkan panduan':'Pandu ke sini'
-    $('mapWarning').hidden=!d.run
-    $('mapWarning').textContent='Berpindah atau memilih tujuan akan menghentikan balapan.'
+    $('navigate').querySelector('span').textContent=pos.gps?.target===id?'Batalkan panduan':'Pandu ke sini'
+    $('mapWarning').hidden=!d.run&&!d.arena
+    $('mapWarning').textContent=d.arena?'Peta menunjukkan posisi sebelum masuk arena. Memilih tujuan akan mengakhiri sesi drift.':'Berpindah atau memilih tujuan akan menghentikan balapan.'
   }
   events() {
     $('free').hidden=!this.drive.run
@@ -280,7 +290,19 @@ export class UI {
     this.fresh()
     this.sound.trigger('tone',false)
   }
+  enterArena() {
+    if(this.drive.run)return
+    this.sound.start()
+    this.drive.enterArena()
+    this.dismiss()
+    this.fresh()
+  }
+  leaveArena() {
+    this.drive.leaveArena()
+    this.fresh()
+  }
   fresh() {
+    $('display').classList.toggle('inArena',!!this.drive.arena)
     this.weather()
     this.close()
     this.lastMini=-1
@@ -318,11 +340,25 @@ export class UI {
     text(notice.querySelector('strong'),main)
     text(notice.querySelector('small'),sub??'')
   }
+  arenaGauges(a) {
+    text($('gateLabel'),`Gerbang ${a.passed%gates.length+1}/${gates.length}`)
+    text($('gateDistance'),distanceText(a.distance))
+    $('gateArrow').style.transform=`rotate(${a.direction}rad)`
+    text($('arenaScore'),points.format(Math.floor(a.points)))
+    text($('combo'),'×'+a.multiplier)
+    $('chain').style.transform=`scaleX(${a.chain/comboTime})`
+    text($('zone'),'Rekor '+points.format(this.drive.profile.bestArena))
+    text($('street'),`Putaran ${pad(1+Math.floor(a.passed/gates.length))}`)
+    $('arenaTip').hidden=this.drive.running
+  }
   gauges() {
     const d=this.drive,r=d.run
-    text($('zone'),d.road.name)
-    text($('street'),d.road.title)
-    text($('mode'),r?r.event.type:d.cruise?'Pandu otomatis':d.gps?'Navigasi':'Jelajah bebas')
+    if(d.arena)this.arenaGauges(d.arena)
+    else {
+      text($('zone'),d.road.name)
+      text($('street'),d.road.title)
+    }
+    text($('mode'),d.arena?'Arena Senja':r?r.event.type:d.cruise?'Pandu otomatis':d.gps?'Navigasi':'Jelajah bebas')
     const speed=Math.round(Math.abs(d.v)*3.6)
     if(this.lastSpeed!==speed){
       const n=String(speed)
@@ -380,7 +416,7 @@ export class UI {
   }
   dismiss() {
     $('hint').classList.add('hide')
-    $('tryCruise').tabIndex=-1
+    $('hint').inert=true
   }
   release() {
     this.keys.clear()
@@ -400,6 +436,14 @@ export class UI {
       if(this.menu.open && this.tab==='garage' && (k==='ArrowLeft'||k==='ArrowRight')){
         e.preventDefault()
         this.showCar((this.selectedCar+garage.length+(k==='ArrowLeft'?-1:1))%garage.length)
+        document.querySelector(`[data-car="${this.selectedCar}"]`).focus({preventScroll:true})
+        return
+      }
+      if(k==='KeyT' && (!this.menu.open || this.tab==='garage')){
+        if(e.repeat||this.drive.run)return
+        if(this.drive.arena)this.leaveArena()
+        else if(this.menu.open)$('tryArena').click()
+        else this.enterArena()
         return
       }
       if(k==='KeyM'||k==='KeyB'||k==='KeyG'){

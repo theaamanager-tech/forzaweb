@@ -1,3 +1,11 @@
+## Pembaruan Arena Senja — 23 Desember 2026
+
+Integrasi pada langkah 1–5 di bawah sudah dikerjakan di `game/kokpit-blender` setelah `e01aacb`. Jangan kembali ke checkpoint lama. `src/festival.js` sudah ada, `media/raster.wasm` sudah dikompilasi ulang, dan `index.html` di root sudah memuat arena serta garasi. Lihat `README.md` untuk kontrol dan perintah build.
+
+Sembilan tes lulus, termasuk simulasi satu putaran dengan sembilan gerbang. Chrome telah diuji dalam mode CPU/WASM, WebGL2 melalui SwiftShader, emulasi sentuh mendatar dan tegak, serta offline dari ZIP. Performa di HP fisik dan GPU perangkat keras belum diukur. Tetap gunakan cabang kerja; jangan merge ke `main` tanpa persetujuan.
+
+## Catatan serah terima awal (arsip)
+
 Lanjutkan pengembangan game web saya, Lintas Nusa — Tur Nusantara, dari checkpoint yang sudah ada. Jangan mulai dari nol.
 
 Repo privat: https://github.com/theaamanager-tech/forzaweb

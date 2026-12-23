@@ -1,4 +1,5 @@
 import {roads,sample,tau,clamp,pathTo} from './roads.js'
+import {bounds,islands,gates,gateWidth} from './arena.js'
 
 const lime='#d6ff48'
 const ink='#0e1721'
@@ -22,6 +23,42 @@ function arrow(c,x,y,heading,size) {
   c.beginPath();c.moveTo(0,-1);c.lineTo(.74,.79);c.lineTo(0,.48);c.lineTo(-.74,.79);c.closePath()
   c.lineWidth=.24;c.strokeStyle=ink;c.stroke()
   c.shadowBlur=0;c.strokeStyle='white';c.lineWidth=.144;c.stroke();c.fillStyle=blue;c.fill()
+  c.restore()
+}
+function arenaRadar(c,a) {
+  const zoom=Math.min(2.45,140/Math.max(1,a.distance))
+  c.fillStyle='#0c3343'
+  c.fillRect(-230,-230,460,460)
+  c.save()
+  c.translate(0,20)
+  c.rotate(-a.angle)
+  c.scale(zoom,zoom)
+  c.translate(-a.x,a.z)
+  const lot=new Path2D()
+  lot.rect(-bounds.x,-bounds.z,2*bounds.x,2*bounds.z)
+  c.fillStyle='#1b2532'
+  c.fill(lot)
+  trace(c,lot,'#ff8865',7/zoom)
+  for(const [x,z,r] of islands) {
+    dot(c,x,-z,r+2/zoom,'#bfe0ca')
+    dot(c,x,-z,r,'#35755d')
+  }
+  const line=new Path2D()
+  line.moveTo(a.x,-a.z)
+  line.lineTo(a.target.x,-a.target.z)
+  c.setLineDash([10/zoom,12/zoom])
+  trace(c,line,lime,5/zoom)
+  c.setLineDash([])
+  for(const gate of gates) {
+    const {x,z,dx,dz}=gate
+    const active=gate===a.target
+    const w=gateWidth/2
+    const bar=new Path2D()
+    bar.moveTo(x-dz*w,-z-dx*w)
+    bar.lineTo(x+dz*w,-z+dx*w)
+    if(active)dot(c,x,-z,28/zoom,'#d6ff4840')
+    trace(c,bar,active?lime:'#83b8c9',(active?12:6)/zoom)
+  }
   c.restore()
 }
 function terrain(c,island) {
@@ -82,7 +119,8 @@ export class NavigatorMap {
     document.getElementById('zoomIn').onclick=()=>this.zoomBy(1.42)
     document.getElementById('zoomOut').onclick=()=>this.zoomBy(1/1.42)
     document.getElementById('locate').onclick=()=>{
-      const p=drive.at(0);this.cx=p.x;this.cy=p.z;this.zoom=2.4;this.select(drive.id)
+      const {id,s}=drive.roadPosition
+      const p=sample(id,s);this.cx=p.x;this.cy=p.z;this.zoom=2.4;this.select(id)
     }
   }
   home() {
@@ -102,7 +140,7 @@ export class NavigatorMap {
     this.draw()
   }
   draw() {
-    const drive=this.drive,c=this.ctx,canvas=this.canvas
+    const drive=this.drive.roadPosition,c=this.ctx,canvas=this.canvas
     if(!canvas.clientWidth)return
     const w=canvas.clientWidth,h=canvas.clientHeight,dpr=clamp(devicePixelRatio,1.25,2.5)
     if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)) {
@@ -133,7 +171,7 @@ export class NavigatorMap {
     if(w>510)c.fillText('S E L A T   N U S A',mx+6600*base,my-504*base)
     this.sites=[]
     c.font=`${size*1.04}px Barlow,Arial`
-    const car=drive.at(0)
+    const car=sample(drive.id,drive.s)
     const px=mx+car.x*base,py=my-car.z*base
     const badgeH=size*1.82
     for (const [id,p] of pins.entries()) {
@@ -160,14 +198,9 @@ export class NavigatorMap {
     dot(c,px,py,size*1.2,'#66daff4d')
     arrow(c,px,py,Math.atan2(car.dx,car.dz),size*.93)
   }
-  radar() {
-    const c=this.mini,drive=this.drive
-    const p=drive.at(0),heading=Math.atan2(p.dx,p.dz)
+  roadRadar(c,p,heading) {
+    const drive=this.drive
     const zoom=.45-clamp(Math.abs(drive.v)/85)*.21
-    c.setTransform(1,0,0,1,230,230)
-    c.clearRect(-230,-230,460,460)
-    c.lineCap=c.lineJoin='round'
-    c.save();c.beginPath();c.arc(0,0,211,0,tau);c.clip()
     c.save()
     c.translate(0,72);c.rotate(-heading);c.scale(zoom,zoom);c.translate(-p.x,p.z)
     terrain(c,this.island)
@@ -192,6 +225,16 @@ export class NavigatorMap {
       dot(c,a.x,-a.z,12/zoom,drive.gps||drive.run?lime:'#ffc346')
     }
     c.restore()
+  }
+  radar() {
+    const c=this.mini,drive=this.drive
+    const p=drive.arena??drive.at(0),heading=drive.arena?p.angle:Math.atan2(p.dx,p.dz)
+    c.setTransform(1,0,0,1,230,230)
+    c.clearRect(-230,-230,460,460)
+    c.lineCap=c.lineJoin='round'
+    c.save();c.beginPath();c.arc(0,0,211,0,tau);c.clip()
+    if(drive.arena)arenaRadar(c,p)
+    else this.roadRadar(c,p,heading)
     const edge=c.createRadialGradient(0,0,116,0,0,219)
     edge.addColorStop(0,'#0a111600');edge.addColorStop(1,'#020a12b8')
     dot(c,0,0,214,edge)
@@ -209,6 +252,6 @@ export class NavigatorMap {
     dot(c,ux,uy,25,'#101921')
     c.font='800 32px Condensed,Arial';c.textAlign='center';c.textBaseline='middle'
     c.fillStyle='#fff';c.fillText('U',ux,uy-1)
-    arrow(c,0,68,0,34)
+    arrow(c,0,drive.arena?20:68,0,34)
   }
 }

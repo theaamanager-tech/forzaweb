@@ -28,7 +28,7 @@ export function camera(drive,aspect) {
   const angle = (a?a.angle-a.slip*.26:Math.atan2(near.x-p.x,near.z-p.z)+lateral*.0061)+motion*(skid*steer*.033 + Math.sin(elapsed*43)*shake*.13)
   const roll = motion*(-steer*(a?.025:.015)*clamp(speed/20)-p.bend*speed*.053 + Math.sin(elapsed*29)*shake*.12)
   const eyeY = p.y+drive.car.eye+shake*Math.sin(elapsed*53.1)
-  const zoom = (.62 - Math.min(1,speed/90)*.075 - .018*boosting)*clamp(1.65/aspect,.85,3.8)
+  const zoom = (.62 - Math.min(1,speed/90)*.075 - .018*boosting)*clamp(1.65/aspect,.85,a?2.45:3.8)
   const x = Math.sin(angle), z = Math.cos(angle)
   return {x:p.x,y:eyeY,z:p.z,dx:x,dz:z,pitch,roll,angle,zoom,aspect,horizon:.365,eye:[p.x,eyeY,p.z]}
 }

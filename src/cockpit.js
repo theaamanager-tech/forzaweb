@@ -160,7 +160,7 @@ export class Cockpit {
       this.model=drive.car
       this.rim.style.setProperty('--accent',drive.car.accent)
     }
-    const rot=(drive.steer*(drive.arena?1.34:.61)+clamp(drive.at(5).bend*drive.v*.75,-.16,.16))*(drive.prefs.motion?1:.61)
+    const rot=(drive.arena?drive.steer*1.34:drive.steer*.61+clamp(drive.at(5).bend*drive.v*.75,-.16,.16))*(drive.prefs.motion?1:.61)
     this.rim.style.transform=`rotate(${rot}rad)`
     if(drive.prefs.model)return cluster(c,drive,speed)
     c.drawImage(this.plate,0,0,410,192)
