@@ -2,6 +2,7 @@ import {NavigatorMap} from './maps.js'
 import {icon,climateIcons} from './icons.js'
 import {roads,clamp,totalLength,distanceText,km,junction,formatTime,pathTo} from './roads.js'
 import {challenges,climates} from './sim.js'
+import {garage} from './cars.js'
 
 const $=id=>document.getElementById(id)
 const text=(el,val)=>{if(el.textContent!==String(val))el.textContent=val}
@@ -11,7 +12,7 @@ const controls = [
   ['W','Gas'],['S','Rem / mundur'],['A D','Belok'],['Shift','Nitro'],
   ['Spasi','Rem tangan'],['R','Pandu otomatis'],['Q E','Pilih cabang'],['H','Klakson'],
   ['M','Peta'],['B','Balap'],['C','Cuaca'],['F','Layar penuh'],
-  ['V','Suara'],['Esc','Jeda / kembali']
+  ['V','Suara'],['Esc','Jeda / kembali'],['G','Garasi'],['T','Arena drift']
 ]
 const actions={gas:['KeyW','ArrowUp'],brake:['KeyS','ArrowDown'],left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],hand:['Space'],boost:['ShiftLeft','ShiftRight']}
 const codes = Object.fromEntries(Object.entries(actions).flatMap(([k,list])=>list.map(code=>[code,k])))
@@ -24,6 +25,7 @@ export class UI {
     this.redraw=redraw
     this.map=new NavigatorMap(drive,images.island,id=>this.setLocation(id))
     document.documentElement.style.setProperty('--views',`url("${images.views.src}")`)
+    document.documentElement.style.setProperty('--fleet',`url("${images.garage.src}")`)
     this.menu=$('menu');this.result=$('result')
     this.keys=new Set()
     this.touch=new Map()
@@ -45,6 +47,17 @@ export class UI {
   buttons() {
     $('openMap').onclick=()=>this.open('map')
     $('openRace').onclick=()=>this.open('race')
+    $('openGarage').onclick=()=>this.open('garage')
+    $('carOptions').innerHTML=garage.map((car,i)=>`<button data-car="${i}" style="--slide:${i*50}%"><div class="carPhoto"></div>${car.name}</button>`).join('')
+    for(const b of document.querySelectorAll('[data-car]'))b.onclick=()=>this.showCar(+b.dataset.car)
+    $('chooseCar').onclick=()=>{
+      this.drive.selectCar(this.selectedCar)
+      this.close()
+    }
+    $('tryArena').onclick=()=>{
+      this.drive.selectCar(this.selectedCar)
+      this.enterArena()
+    }
     $('mini').onclick=()=>this.open('map')
     $('settings').onclick=()=>this.open('prefs')
     $('weather').onclick=()=>this.cycle()
@@ -196,8 +209,35 @@ export class UI {
       $('mapStats').textContent=`${km(totalLength)} jalan   /   ${roads.length} wilayah`
       this.setLocation(this.drive.gps?.target??this.drive.id)
     } else if(tab==='race')this.events()
+    else if(tab==='garage')this.showCar(garage.indexOf(this.drive.car))
     else this.syncPrefs()
     this.drive.persist()
+  }
+  showCar(index) {
+    const car=garage[index]
+    this.selectedCar=index
+    const current=car===this.drive.car
+    const panel=$('garagePanel')
+    panel.style.setProperty('--accent',car.accent)
+    $('carPage').textContent=`${pad(index+1)} / ${pad(garage.length)}`
+    $('carArt').style.setProperty('--slide',index*50+'%')
+    $('carArt').setAttribute('aria-label',car.name)
+    $('carType').textContent=car.style
+    $('carName').textContent=car.name
+    $('carEngine').textContent=car.engine+'　/　'+car.drive
+    $('carInfo').textContent=car.desc
+    const stats=[
+      ['Puncak dengan nitro',Math.round(car.max*3.6)+' km/j',car.max/96],
+      ['0–100 km/j',['2,8 dtk','2,3 dtk','3,0 dtk'][index],car.force/14.6],
+      ['Cengkeraman',car.grip>1?'Tinggi':car.grip===1?'Seimbang':'Sport',car.grip/1.26]
+    ]
+    $('carStats').innerHTML=stats.map(([name,val,fraction])=>`<div><dt>${name}</dt><dd>${val}</dd><span style="--fill:${fraction*100}%"></span></div>`).join('')
+    for(const b of document.querySelectorAll('[data-car]'))b.setAttribute('aria-pressed',+b.dataset.car===index)
+    const locked=!!this.drive.run
+    $('chooseCar').disabled=locked&&!current
+    $('chooseCar').innerHTML=locked&&!current?'Terkunci saat balapan':`${current?'Kembali ke kokpit':'Pakai mobil'}${icon('right')}`
+    $('tryArena').hidden=locked
+    panel.scrollTop=0
   }
   close() {
     if(this.menu.open)this.menu.close()
@@ -357,10 +397,15 @@ export class UI {
         if(!e.repeat)this.menu.open?this.close():this.open('prefs')
         return
       }
-      if(k==='KeyM'||k==='KeyB'){
+      if(this.menu.open && this.tab==='garage' && (k==='ArrowLeft'||k==='ArrowRight')){
+        e.preventDefault()
+        this.showCar((this.selectedCar+garage.length+(k==='ArrowLeft'?-1:1))%garage.length)
+        return
+      }
+      if(k==='KeyM'||k==='KeyB'||k==='KeyG'){
         if(e.repeat)return
         e.preventDefault()
-        const tab=k==='KeyM'?'map':'race'
+        const tab=k==='KeyM'?'map':k==='KeyB'?'race':'garage'
         this.menu.open&&this.tab===tab?this.close():this.open(tab)
         return
       }

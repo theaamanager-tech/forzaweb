@@ -21,13 +21,13 @@ const base=read('src/index.html').replace('__STYLE__',()=>css)
   .replace('__GAME__',()=>js.replace(/<\/script/gi,'<\\/script'))
   .replace('</body>',()=>`<template id="font-license">${license.replaceAll('&','&amp;').replaceAll('<','&lt;')}</template></body>`)
 
-const media=['cabin','wheel','objects','materials','horizon','road','rain','island','views','raster']
+const media=['cabin','wheel','objects','materials','horizon','road','rain','island','views','garage','raster','nusa']
+const formats={raster:['.wasm','application/wasm'],nusa:['.glb','model/gltf-binary']}
 const web={},local={}
 if(!test)mkdirSync(out+'/data',{recursive:true})
 for(const key of media) {
-  const wasm=key==='raster'
-  const file=key+(wasm?'.wasm':'.webp')
-  const type=wasm?'application/wasm':'image/webp'
+  const [ext,type]=formats[key] || ['.webp','image/webp']
+  const file=key+ext
   const buf=readFileSync('media/'+file)
   local[key]=`data:${type};base64,`+buf.toString('base64')
   web[key]='./data/'+file+'?rev='+buf.length

@@ -86,7 +86,7 @@ static void sky(void) {
       depths[i]=0.f;
       float fx=(x-W*.5f)/focal;
       float fy=(y-plane-roll*(x-W*.5f))/focal-pitch;
-      const float u=skyX+fx*.246f,v=sat(.865f+fy)*.3333f;
+      const float u=1.f-absf(fract((skyX+fx*.246f)*.5f)*2-1),v=sat(.865f+fy)*.3333f;
       Color c=rgb(sample(h,u,v));
       if(sea>0)c=mix(c,rgb(sample(h,u,v+.33333f)),sea);
       if(city>0)c=mix(c,rgb(sample(h,u,v+.66666f)),city);
@@ -139,7 +139,7 @@ static void span(int y,int start,int end,Point a,Point step,int material,Color c
     }
     return;
   }
-  int asphalt=(material==8||material>=18);
+  int asphalt=(material==8||(material>=18&&material<=20)||material==27);
   int sprite=material==13||material==14||material==16;
   int tex=sprite?(material==14?12:8):(material<8?material:0);
   Texture src=textures[tex][mip];
@@ -170,12 +170,12 @@ static void span(int y,int start,int end,Point a,Point step,int material,Color c
       int m=level(126.f*dep*dep/focal);
       U t=repeat(textures[11][m],u*.125f,v*.125f);
       U noise=repeat(textures[11][0],u*.23f,v*.029f);
-      float offset=absf(u);
+      float offset=material==27?0:absf(u);
       float track=1-smooth((absf(absf(offset-2.06f)-.82f)-.06f)*2.22f);
       float k=((t&255)*.69f+((noise>>8)&255)*.076f+3.f)*(1-track*.155f);
       c=mul(color,(Color){k,k*.963f,k*.956f});
       float wide=dep/focal;
-      if(material!=20) {
+      if(material!=20 && material!=27) {
         float border=sat(.5f+(.076f-absf(offset-4.14f))/wide);
         float line=0;
         Color paint={244,236,220};
@@ -208,6 +208,25 @@ static void span(int y,int start,int end,Point a,Point step,int material,Color c
       reflect=119;
     } else if(material==10)c=scale(c,fract(u)>.5f?238:31);
     else if(material==12){light=scale(c,214); c=scale(c,28);}
+    else if(material>=21) {
+      float face=__builtin_sqrtf(sat(1-u*u-v*v));
+      float up=2*face*v;
+      float diffuse=sat(-.64f*u+.733f*v+.23f*face);
+      float rim=(1-face)*sq(1-face);
+      float highlight=sat(-.35f*u+.404f*v+.845f*face);
+      for(int i=0;i<6;i++)highlight*=highlight;
+      highlight*=__builtin_sqrtf(highlight);
+      c=scale(c,255*(.51f+.29f*v+.49f*diffuse+.19f*face));
+      if(material==23)c=add(c,scale((Color){16,16,16},rim+1.44f*highlight));
+      else if(material!=25) {
+        float hx=1-absf(fract((skyX+.84f*face*u)*.5f)*2-1),hy=(sat(.911f-up*.827f)+2*city+sea)/3;
+        Color env=mix((Color){27,27,30},rgb(sample(textures[9][0],hx,hy)),smooth((up+.051f)*4.739f));
+        float fresnel=material==21?.145f+rim*.46f:material==22?.435f+rim*.46f:.82f;
+        if(material==24)c=scale(c,.36f);
+        c=add(c,add(scale(env,fresnel),scale((Color){349,322,262},highlight*(1-rain))));
+        light=scale(mul(env,(Color){.09f,.149f,.22f}),lamps*fresnel);
+      }
+    }
     else c=scale(c,255);
     if((asphalt||material<=3)&&dep<104.f) {
       intensity=contact((dx+dz*fx)*dep,(dz-dx*fx)*dep);
@@ -262,6 +281,7 @@ static void group(int which) {
     Vertex *v=verts[which]+i;
     Point a[6],pts[6];
     int mat=(int)v->mat;
+    if((shadowPass&&mat==25)||(!shadowPass&&mat==26))continue;
     Color tint={v->r,v->g,v->b};
     int n=0;
     if(shadowPass) {
@@ -297,7 +317,7 @@ static void group(int which) {
       if(sides)continue;
     }
     int mip=0;
-    if(!shadowPass && (which==2 || mat==14 || (mat>=4 && mat<=7))) {
+    if(!shadowPass && (mat==13 || mat==16 || mat==14 || (mat>=4 && mat<=7))) {
       float size=(mat==14?1024:mat<=7?512:2048)*absf(v[0].v-v[2].v);
       mip=level(size/(1.f+absf(pts[0].y-pts[n-1].y)));
     }
@@ -323,11 +343,14 @@ API void lighting(float x,float y,float z,float rx,float rz,float sunset,float w
   farClip=far;
   high=detail>0;
 }
-API void shadowMap(void) {
+API void shadowMap(int arena) {
+  float axisX=dx,axisZ=dz;
+  if(arena){dx=0;dz=1;}
   W=H=GRID;
   for(int i=0;i<GRID*GRID;i++)shadow[i]=0;
   shadowPass=1;
   group(1);group(2);
+  dx=axisX;dz=axisZ;
   shadowPass=0;
   for(int i=GRID+1;i<GRID*(GRID-1)-1;i++) {
     soft[i]=(shadow[i]*4+shadow[i-1]+shadow[i+1]+shadow[i-GRID]+shadow[i+GRID])>>3;

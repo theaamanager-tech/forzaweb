@@ -15,7 +15,7 @@
     <div id="cabin">
       <img alt="" id="dashboard" draggable="false">
       <canvas id="gauges" width="820" height="384"></canvas>
-      <img alt="" id="wheel" draggable="false">
+      <div id="rotor"><img alt="" id="wheel" draggable="false"><i></i></div>
     </div>
     <div class="shade"></div>
     <div id="display">
@@ -28,6 +28,7 @@
           <button id="weather" title="Ganti cuaca (C)" aria-label="Ganti cuaca"><i data-icon="sun"></i><span>Cerah</span></button>
           <button id="openMap" title="Peta wilayah (M)"><i data-icon="map"></i><span>Peta</span><kbd>M</kbd></button>
           <button id="openRace" title="Balapan (B)"><i data-icon="flag"></i><span>Balap</span></button>
+          <button id="openGarage" title="Garasi (G)" aria-label="Garasi"><i data-icon="car"></i><span>Garasi</span></button>
           <button id="sound" aria-label="Bisukan suara" title="Suara (V)"><i data-icon="sound"></i></button>
           <button id="settings" aria-label="Pengaturan" title="Pengaturan / Jeda (Esc)"><i data-icon="gear"></i></button>
           <button id="full" aria-label="Layar penuh" title="Layar penuh (F)"><i data-icon="full"></i></button>
@@ -83,6 +84,7 @@
         <nav id="tabs">
           <button data-tab="map"><i data-icon="map"></i>Peta</button>
           <button data-tab="race"><i data-icon="flag"></i>Balap</button>
+          <button data-tab="garage"><i data-icon="car"></i>Garasi</button>
           <button data-tab="prefs"><i data-icon="gear"></i>Pengaturan</button>
         </nav>
         <button id="close" class="iconbutton" aria-label="Kembali mengemudi" title="Kembali (Esc)"><i data-icon="close"></i></button>
@@ -117,8 +119,26 @@
         </aside>
       </section>
       <section class="screen" id="racePanel" hidden>
-        <div class="paneltitle"><div><small>Garasi tantangan</small><h1>Pilih balapan</h1></div><button id="free" class="secondary" hidden>Keluar dari balapan</button></div>
+        <div class="paneltitle"><div><small>Agenda lintasan</small><h1>Pilih balapan</h1></div><button id="free" class="secondary" hidden>Keluar dari balapan</button></div>
         <div id="races"></div>
+      </section>
+      <section class="screen" id="garagePanel" hidden>
+        <div class="showroom">
+          <header><div><small>Koleksi Nusantara</small><h1>Garasi</h1></div><b id="carPage"></b></header>
+          <div class="studio">
+            <div id="carArt" class="carPhoto" role="img"></div>
+          </div>
+          <nav id="carOptions" aria-label="Pilih mobil"></nav>
+        </div>
+        <aside class="specs" aria-live="polite">
+          <div class="machine"><small id="carType"></small><h1 id="carName"></h1><div id="carEngine"></div></div>
+          <p id="carInfo"></p>
+          <dl id="carStats"></dl>
+          <div class="carActions">
+            <button id="chooseCar" class="cta"></button>
+            <button id="tryArena" class="secondary"><i data-icon="flag"></i>Coba di arena drift</button>
+          </div>
+        </aside>
       </section>
       <section class="screen" id="prefsPanel" hidden>
         <div class="paneltitle"><div><small>Permainan dijeda</small><h1>Pengaturan</h1></div><button class="cta" id="resume">Lanjutkan<i data-icon="right"></i></button></div>

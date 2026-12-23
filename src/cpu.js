@@ -46,10 +46,10 @@ export class CpuRenderer {
     const tunnel=+isTunnel(drive.id,drive.s)
     const head=clamp(.54*rain+1.34*night+.25*dusk+tunnel,0,1.35)
     const plane=cam.horizon/.8
-    const sunX=.262-Math.sin(cam.angle-.25)*.178
+    const sunX=heading.sun??.262-Math.sin(cam.angle-.25)*.178
     const sunY=plane+pitch*zoom*w/h-(.278-.138*dusk)
     lib.lighting(...cam.eye,dx,dz,dusk,rain,night,head,heading.x,heading.sea,heading.city,drive.elapsed,fx.lightning,tunnel,this.scene.far,+detail)
-    if(dirty)lib.shadowMap()
+    if(dirty)lib.shadowMap(+!!drive.arena)
     if(this.frame%3===0 || drive.v===0 || this.rearId!==drive.id) {
       this.rearId=drive.id
       lib.rearView(pitch)

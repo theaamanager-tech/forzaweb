@@ -1,5 +1,8 @@
-import atlas from './atlas.json'
+import atlas from './atlas.json' with {type:'json'}
 import {roads,clamp,lerp,smooth,rand,isBridge,isTunnel,sample,junction} from './roads.js'
+import {trafficModels} from './cars.js'
+import {drawModel} from './models.js'
+import {buildFestival} from './festival.js'
 
 export const stride = 10
 const white = [1,1,1], charcoal = [.125,.15,.18], aluminium = [.68,.72,.74], steel = [.34,.37,.39]
@@ -15,20 +18,28 @@ for (const [k,[x,y,w,h]] of Object.entries(atlas)) {
 export function camera(drive,aspect) {
   const {v,lane,acc,steer,elapsed,skid,lateral,hit,boosting,prefs} = drive
   const speed = Math.abs(v)
-  const p = drive.at(0,lane), near = drive.at(11,lane)
+  const a=drive.arena
+  const p = a?{x:a.x,y:0,z:a.z,bend:0}:drive.at(0,lane)
+  const near = a?p:drive.at(11,lane)
   const motion = prefs.motion ? 1 : 0
   const rumble = Math.min(1,speed/28)*(.003+Math.max(0,Math.abs(lane)-4.1)*.065)
   const shake = motion*(hit*.155+rumble)
   const pitch = (near.y-p.y)/11 + motion*acc*.00083 + Math.sin(elapsed*34)*shake*.106
-  const angle = Math.atan2(near.x-p.x,near.z-p.z)+lateral*.0061+motion*(skid*steer*.033 + Math.sin(elapsed*43)*shake*.13)
-  const roll = motion*(-steer*.015*clamp(speed/20)-p.bend*speed*.053 + Math.sin(elapsed*29)*shake*.12)
-  const eyeY = p.y+1.41+shake*Math.sin(elapsed*53.1)
+  const angle = (a?a.angle-a.slip*.26:Math.atan2(near.x-p.x,near.z-p.z)+lateral*.0061)+motion*(skid*steer*.033 + Math.sin(elapsed*43)*shake*.13)
+  const roll = motion*(-steer*(a?.025:.015)*clamp(speed/20)-p.bend*speed*.053 + Math.sin(elapsed*29)*shake*.12)
+  const eyeY = p.y+drive.car.eye+shake*Math.sin(elapsed*53.1)
   const zoom = (.62 - Math.min(1,speed/90)*.075 - .018*boosting)*clamp(1.65/aspect,.85,3.8)
   const x = Math.sin(angle), z = Math.cos(angle)
   return {x:p.x,y:eyeY,z:p.z,dx:x,dz:z,pitch,roll,angle,zoom,aspect,horizon:.365,eye:[p.x,eyeY,p.z]}
 }
 
 export function skyState(drive,cam) {
+  if(drive.arena) {
+    const angle=cam.angle+.39
+    const x=.51+cam.angle/Math.PI
+    return {sea:1,city:0,x,lighting:Math.max(0,Math.cos(angle)),
+      sun:Math.cos(angle)>0?.5-Math.tan(angle)*cam.zoom:-3}
+  }
   const profiles = [0,0,0,1,2,1,1,0,2,0,0]
   const n = profiles[drive.id], f = profiles[drive.next]
   const m = smooth((drive.s - drive.road.length + 370)/370)
@@ -44,6 +55,7 @@ export function offset(p, x, y=0, z=0) {
 
 class Quads {
   constructor(capacity) {
+    this.stride = stride
     this.data = new Float32Array(capacity*stride*4)
     this.count = 0
   }
@@ -53,12 +65,15 @@ class Quads {
     a[i+6]=c[0]; a[i+7]=c[1]; a[i+8]=c[2]; a[i+9]=h
     this.count++
   }
-  quad(a,b,c,d,mat,color=white,u=0,v=0,U=1,V=1,top=0,bottom=0) {
-    if ((this.count+4)*stride > this.data.length) {
+  reserve(n) {
+    if ((this.count+n)*stride > this.data.length) {
       const old = this.data
-      this.data = new Float32Array(old.length*2)
+      this.data = new Float32Array(Math.max(old.length*2,(this.count+n)*stride))
       this.data.set(old)
     }
+  }
+  quad(a,b,c,d,mat,color=white,u=0,v=0,U=1,V=1,top=0,bottom=0) {
+    this.reserve(4)
     this.vertex(a,u,v,mat,color,top)
     this.vertex(b,U,v,mat,color,top)
     this.vertex(c,U,V,mat,color,bottom)
@@ -93,6 +108,7 @@ export class Scene {
     this.light = new Quads(510)
     this.groups = [this.ground,this.solid,this.props,this.light]
     this.boards = {}
+    this.models = {}
   }
 
   rebuild(drive,cam,detail) {
@@ -103,6 +119,11 @@ export class Scene {
     const [sunset,rain,night] = drive.weather
     this.lit = clamp(.08+night*1.4+rain*.69+sunset*.65)
     this.far = (detail ? 580 : 395)*(1-.21*rain)
+    if(drive.arena) {
+      this.far=detail?645:535
+      buildFestival(this,drive.arena)
+      return
+    }
     const back = detail ? 157 : 87
     const current = drive.road
     this.build(drive.id,drive.s,back,this.far)
@@ -123,6 +144,7 @@ export class Scene {
       const side = current.id===startFork ? current.from : startFork
       this.build(side,drive.s,back,248)
     }
+    this.skyFestival()
     for (const car of drive.cars) {
       if (car.d > this.far || car.d < -back) continue
       this.vehicle(car)
@@ -167,37 +189,58 @@ export class Scene {
     this.sign(p,0,5.05,11,1.6,key)
   }
 
+  skyFestival() {
+    if(!this.models.Balon || [1,4,8].includes(this.drive.id))return
+    const anchor=sample(this.drive.id,this.drive.road.spawn)
+    for(const [x,y,z,size,col] of [[15,19,154,2.06,null],[-43,38,241,1.86,[.04,.65,.93]],[-29,36,294,1.48,[1,.64,.035]]]) {
+      const t=this.drive.elapsed*.24+x
+      const [X,Y,Z]=offset(anchor,x+3*Math.sin(t*.4),y+Math.sin(t)*1.32,z)
+      if(Math.hypot(X-this.cam.x,Z-this.cam.z)>this.far)continue
+      this.balloon(X,Y,Z,size,col,t*.078)
+    }
+  }
+
+  balloon(x,y,z,size,tint,a) {
+    drawModel(this.props,this.models.Balon,{x,y,z,ground:y,dx:Math.sin(a),dz:Math.cos(a),pitch:0},this.cam,tint,size)
+  }
+
+  carMesh(p,car,model) {
+    const dir=car.oncoming?-1:1
+    const pose={...p,dx:p.dx*dir,dz:p.dz*dir,pitch:p.pitch*dir,ground:p.y}
+    drawModel(this.props,this.models[model.name],pose,this.cam,car.model===1?ivory:null)
+    for(const side of [-1,1]) {
+      for(const axle of [-model.axle,model.axle]) {
+        const [x,y,z]=offset(pose,side*model.width,.352,axle)
+        drawModel(this.props,this.models.Roda,{...pose,x,y,z},this.cam,null,1,side,car.spin||0)
+      }
+    }
+    this.solid.quad(offset(p,-.94,0,-model.length),offset(p,.94,0,-model.length),
+      offset(p,.94,0,model.length),offset(p,-.94,0,model.length),26)
+    this.solid.face(pose,0,model.tail-.411,.482,.114,14,white,-model.length-.075,...this.boards.plate)
+  }
+
   vehicle(car) {
     const p = this.drive.at(car.d,car.lane)
-    const m = car.model, half = [2.17,2.21,2.29,2.31][m], w = 2.06
+    const m=car.model,model=trafficModels[m],half=model.length,w=2.06
     const angle = car.oncoming ? -1 : 1
     const face = car.d>0 ? -1 : 1
     const rear = face*angle<0
-    const key = 'car'+m
-    const [u,v,U,V,ratio] = spriteUV[key+(rear?'r':'f')]
-    const h = w/ratio
     const z = face*half
-    this.props.face(p,0,.02,w,h,16,white,z,u,v,U,V)
-    const [a,b,c,d] = spriteUV[key+'s']
-    const cameraSide=(this.cam.x-p.x)*p.dz-(this.cam.z-p.z)*p.dx
-    if(Math.abs(cameraSide)>.82) {
-      const side=Math.sign(cameraSide)
-      const x = side*w*.416
-      const pa = offset(p,x,h*.94,-angle*half*.96)
-      const pb = offset(p,x,h*.94,angle*half*.96)
-      const pc = offset(p,x,.01,angle*half*.96)
-      const pd = offset(p,x,.01,-angle*half*.96)
-      this.props.quad(pa,pb,pc,pd,16,[.88,.9,.92],a,b,c,d,h,0)
+    const near=this.models.Roda && Math.abs(car.d)<(this.detail?84:53) && this.props.count<27200
+    if(near)this.carMesh(p,car,model)
+    else {
+      const [u,v,U,V,ratio]=spriteUV['car'+m+(rear?'r':'f')]
+      this.props.face(p,0,.02,w,w/ratio,16,white,z,u,v,U,V)
     }
     const front = rear ? [.98,.048,.009] : [.85,.96,1]
-    const level = (rear?.6:.4)+this.lit*1.8
+    const level = (rear?.19:.24)+this.lit*1.36
     for (let s=-1;s<=1;s+=2) {
-      const lx = s*(rear ? [.68,.65,.65,.66][m] : .71)
-      const ly = h*(rear?[.60,.63,.52,.62][m]:[.49,.55,.45,.48][m])
-      this.glow(p,lx,ly,rear?.85:1.4,scale(front,level),z+face*.06)
-      this.solid.face(p,lx,ly-.022,.21,.048,12,front,z+face*.035)
+      const lx = s*.661
+      const ly = rear?model.tail-.15:model.nose-.112
+      this.glow(p,lx,ly,rear?.69:1.32,scale(front,level),z+face*.06)
+      if(!near)this.solid.face(p,lx,ly-.022,.21,.048,12,front,z+face*.035)
     }
-    if (car.rival) this.sign(p,0,h+.34,1.65,.53,'rival')
+    if (car.rival) this.sign(p,0,model.roof+.34,1.65,.53,'rival')
   }
 
   build(id,center,back,far) {

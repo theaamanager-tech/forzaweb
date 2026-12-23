@@ -35,9 +35,11 @@ small{display:block;font-size:.81rem;line-height:1.3;text-transform:uppercase;le
 #scenery,#glass,#cabin,.shade,#display{position:absolute;inset:0;pointer-events:none}
 #scenery,#glass{width:100%;height:80%;display:block}
 #cabin{right:auto;bottom:auto;overflow:visible}
-#dashboard,#gauges,#wheel{position:absolute;display:block}
+#dashboard,#gauges,#rotor{position:absolute;display:block}
 #dashboard{inset:0;width:100%;height:100%;transition:filter .4s}
-#wheel{left:29.2%;top:54.858%;width:41.6%;height:73.934%;transform-origin:center;will-change:transform;transition:filter .4s}
+#rotor{left:29.2%;top:54.858%;width:41.6%;height:73.934%;transform-origin:center;will-change:transform;transition:filter .4s}
+#wheel{width:100%;height:100%;display:block}
+#rotor i{position:absolute;left:48.58%;top:1.03%;width:2.84%;height:5.46%;border-radius:8%;background:linear-gradient(#000b,#ffffff28 18%,transparent 42%,#0007 85%,#000a),var(--accent);box-shadow:0 0 0 .14vmin #06090cd4}
 #gauges{left:36.334%;top:59.00%;width:27.333%;height:22.748%}
 .shade{background:linear-gradient(180deg,#0006 0%,transparent 15%,transparent 68%,#0002 82%,#0006 100%),radial-gradient(ellipse at 50% 39%,transparent 46%,#01081117 74%,#01081161)}
 #display{transition:opacity .25s}
@@ -161,6 +163,31 @@ dd{text-align:right}
 .challenge h2{font:italic 800 2.08rem/1 Race;text-transform:uppercase}
 .challenge p{padding-bottom:.45rem}
 .challenge button{margin-top:auto;width:100%;min-height:3rem}
+#garagePanel{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(23.4rem,1fr)}
+.showroom{padding:2.5rem 2.8rem;display:flex;flex-direction:column;position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 64%,#536473,#171e26 57%,#0a1016 90%)}
+.showroom:before,.showroom:after{content:"";position:absolute;pointer-events:none;z-index:-1}
+.showroom:before{inset:0 0 46%;background:linear-gradient(119deg,transparent 37%,#fff1 37% 39%,transparent 39% 40%,#fff1 40% 46%,transparent 46%),radial-gradient(ellipse at 63% 130%,var(--accent),transparent 72%);opacity:.58;border-bottom:.25rem solid #fffe;box-shadow:0 0 1.7rem var(--accent)}
+.showroom:after{inset:54% 0 0;background:linear-gradient(0deg,#0c1219 1%,#0e151ded 30%,transparent),repeating-linear-gradient(0deg,#ffffff05 0 1px,#090b1012 1px 3px),radial-gradient(ellipse at 60% 0%,#a3aab0a8,transparent 58%)}
+.showroom header{justify-content:space-between;align-items:flex-start}
+.showroom header small,.machine small{margin-bottom:.56rem;color:var(--lime)}
+#carPage{font:800 1.38rem Condensed;letter-spacing:.08em;color:#ccd1d8}
+.studio{flex:1;min-height:0;display:grid;place-items:center;position:relative}
+.carPhoto{background:var(--fleet) no-repeat center var(--slide)/100% 300%;aspect-ratio:1280/560;width:100%}
+#carArt{position:absolute;width:119%;max-height:128%;height:auto;filter:drop-shadow(0 .4rem .27rem #0007)}
+#carArt:before{content:"";position:absolute;z-index:-1;inset:57% 12% 1% 12%;border-radius:50%;background:radial-gradient(ellipse at 50% 46%,#03070bee 22%,#080b11a8 51%,transparent 69%);transform:rotate(8deg)}
+#carOptions{gap:1rem}
+#carOptions button{flex:1;flex-direction:column;gap:.1rem;min-width:0;background:#131c27bf;border:1px solid var(--stroke);border-radius:.78rem;padding:.4rem 0 .89rem;font:800 1.25rem Condensed;text-transform:uppercase;letter-spacing:.035em}
+#carOptions .carPhoto{width:76%}
+#carOptions button[aria-pressed=true]{color:var(--lime);border-color:var(--lime);background:linear-gradient(160deg,#d6ff481a,transparent),#121c25;box-shadow:inset 0 -2px var(--lime)}
+.specs{padding:2.67rem 2.45rem 2.48rem;display:flex;flex-direction:column;gap:1.6rem;background:#101820;border-left:1px solid var(--stroke)}
+.machine h1{font-size:3.3rem}
+#carEngine{font:800 1.36rem/1 Condensed;text-transform:uppercase;margin-top:.91rem;letter-spacing:.04em;color:#d5dbe0}
+#carStats{grid-template-columns:1fr;gap:1.34rem;padding-top:1.58rem}
+#carStats>div{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.54rem}
+#carStats dd{font:800 1.27rem/1 Condensed;letter-spacing:.015em}
+#carStats span{height:.39rem;grid-column:1/-1;background:linear-gradient(90deg,var(--accent) var(--fill),#344354 var(--fill));border-radius:1rem}
+.carActions{margin-top:auto;display:grid;gap:.73rem}
+.carActions button{width:100%}
 .prefcols{display:grid;grid-template-columns:1.05fr 1fr;gap:3rem;padding-bottom:1rem}
 .pref h3{font:800 1.45rem/1.25 Condensed;text-transform:uppercase;letter-spacing:.015em;margin-bottom:.9rem}
 .pref h3:not(:first-child){margin-top:1.85rem}
@@ -292,6 +319,47 @@ input[type=range]{width:100%;min-width:50px;accent-color:var(--lime)}
   #fork{top:14%}
   #fork button{padding:.7rem .65rem}
   #top .mode{font-size:.68rem}
+}
+@media(max-height:720px) and (orientation:landscape),(max-width:960px) {
+  .showroom{padding:1.5rem}
+  #garagePanel{grid-template-columns:minmax(0,1.67fr) minmax(21.8rem,1fr)}
+  #carOptions{gap:.61rem}
+  #carOptions button{padding:.32rem 0 .6rem;font-size:1.1rem}
+  #carOptions .carPhoto{width:66%}
+  .specs{padding:1.52rem;gap:1.04rem}
+  #carStats{gap:.98rem}
+  .machine h1{font-size:2.6rem}
+}
+@media(max-height:525px) and (orientation:landscape) {
+  .specs{padding:1.17rem 1.35rem;gap:.72rem}
+  #carStats{gap:.65rem;padding-top:.83rem}
+  #carInfo{display:none}
+  #carOptions button{padding:.35rem 0 .41rem}
+  #carOptions .carPhoto{width:54%}
+  .carActions{gap:.49rem}
+  .carActions button{min-height:2.57rem;padding:.55rem}
+  .showroom h1,.machine h1{font-size:2.12rem}
+  #carEngine{font-size:1.16rem;margin-top:.6rem}
+  .showroom{padding:1.25rem}
+}
+@media(orientation:portrait) {
+  #garagePanel{grid-template-columns:1fr;grid-template-rows:minmax(28rem,48%) 1fr}
+  .specs{border-left:0;border-top:1px solid var(--stroke);padding:1.65rem}
+  #carStats{padding-top:1rem;gap:.88rem}
+  #carArt{max-width:114%}
+  #carEngine{margin-top:.54rem}
+  #carOptions .carPhoto{max-width:10rem}
+}
+@media(max-width:440px) {
+  #tabs{gap:1.19rem}
+  #tabs button{font-size:1rem;gap:.32rem}
+  #top .wordmark{font-size:1.38rem}
+  .command button,.command button:has(span){min-width:28px;width:8.2vw}
+  #sound{display:none}
+}
+@media(max-width:355px) {
+  #tabs i,#top .identity{display:none}
+  #top{justify-content:flex-end}
 }
 @media (prefers-reduced-motion:reduce) {
   *{transition:none!important;animation:none!important}

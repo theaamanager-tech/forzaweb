@@ -99,7 +99,7 @@ export class Sound {
     if(paused || this.muted)return
     const speed=Math.abs(drive.v)/80
     const power=clamp(.22+drive.acc*.067)
-    const rev=drive.rpm/60
+    const rev=drive.rpm/60*drive.car.tone
     for (const layer of this.motor) {
       set(layer.osc.frequency,rev*layer.ratio+.15*Math.sin(t*27),.023)
       set(layer.gain.gain,layer.volume*(.42+.62*power),.04)

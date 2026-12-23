@@ -207,8 +207,8 @@ export class Renderer {
     u.uTime=drive.elapsed
     u.uWeather=[dusk,rain,night]
     u.uLightning=fx.lightning
-    u.uSun=[.262-Math.sin(cam.angle-.25)*.178,horizon-(.278-.138*dusk)]
-    u.uAxis=[dx,dz]
+    u.uSun=[heading.sun??.262-Math.sin(cam.angle-.25)*.178,horizon-(.278-.138*dusk)]
+    u.uAxis=drive.arena?[0,1]:[dx,dz]
     if (dirty) {
       for(const mesh of this.meshes)mesh.upload()
       const size=detail?1024:512

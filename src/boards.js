@@ -67,6 +67,32 @@ export function makeBoards(lookup) {
     c.fillStyle='#18212c';c.beginPath();c.arc(60,41,30,0,Math.PI*2);c.fill()
     c.fillStyle='white';c.beginPath();c.arc(60,41,19,0,Math.PI*2);c.fill()
   })
+  tile('plate',480,112,(w,h)=>{
+    rect('#0d1117',w,h,9,'#dce3e1')
+    label('N  2076  SA',w/2,54,95,'#f5f6ef')
+  })
+  tile('senja',500,76,(w,h)=>{
+    rect('#111d29',w,h,3)
+    c.transform(1,0,-.23,1,9,0)
+    label('ARENA  SENJA',250,37,68,'#f8f6ed','Condensed',350)
+    for(const x of [8,434]){
+      for(let i=0;i<3;i++){
+        c.fillStyle=['#00dfed','#d7ff3c','#ff684d'][i]
+        c.fillRect(x+i*18,0,13,h)
+      }
+    }
+  })
+  for(const [key,bg,ink] of [['heat','#ff6242','#160e27'],['speed','#d8ff42','#112627'],['ocean','#0cdfea','#0a1e37']]){
+    tile(key,70,238,(w,h)=>{
+      rect(bg,w,h,0)
+      c.translate(35,119)
+      c.rotate(-Math.PI/2)
+      c.transform(1,0,-.194,1,0,0)
+      label('NUSA',-14,0,51,ink,'Condensed',115)
+      c.fillStyle=ink
+      for(const x of [57,72,87])c.fillRect(x,-21,10,42)
+    })
+  }
   for(const dir of ['left','right'])tile(dir,232,232,(w,h)=>{
     rect('#ffb91d',w,h,9,'#161719')
     if(dir==='left'){c.translate(w,0);c.scale(-1,1)}

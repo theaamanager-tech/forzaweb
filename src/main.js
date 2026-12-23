@@ -8,6 +8,7 @@ import {Sound} from './audio.js'
 import {UI} from './ui.js'
 import {addIcons} from './icons.js'
 import {clamp} from './roads.js'
+import {decodeModels} from './models.js'
 
 const $=id=>document.getElementById(id)
 const progress=n=>$('loaded').style.width=n+'%'
@@ -31,12 +32,15 @@ function failure(error) {
   $('reload').onclick=()=>location.reload()
 }
 
+async function binary(src) {
+  if(src.startsWith('data:'))return Uint8Array.from(atob(src.split(',')[1]),s=>s.charCodeAt(0)).buffer
+  const response=await fetch(src)
+  if(!response.ok)throw Error('Aset tidak dapat dimuat')
+  return response.arrayBuffer()
+}
+
 async function cpu(canvas) {
-  const src=window.NUSA_ASSETS.raster
-  let bytes
-  if(src.startsWith('data:'))bytes=Uint8Array.from(atob(src.split(',')[1]),s=>s.charCodeAt(0))
-  else bytes=await (await fetch(src)).arrayBuffer()
-  const module=await WebAssembly.compile(bytes)
+  const module=await WebAssembly.compile(await binary(window.NUSA_ASSETS.raster))
   return new CpuRenderer(canvas,scene,images,module)
 }
 
@@ -156,8 +160,10 @@ async function init() {
   addIcons()
   progress(4)
   let loaded=0
-  const files=Object.entries(window.NUSA_ASSETS).filter(([key])=>key!=='raster')
+  const {raster,nusa,...assets}=window.NUSA_ASSETS
+  const files=Object.entries(assets)
   await Promise.all([
+    binary(nusa).then(bytes=>{scene.models=decodeModels(bytes)}),
     ...files.map(async ([key,src])=>{
       const img=images[key]=new Image()
       img.src=src

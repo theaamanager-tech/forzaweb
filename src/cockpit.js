@@ -76,13 +76,51 @@ function makeDials() {
   return plate
 }
 
+function cluster(c,drive,speed) {
+  const rally=drive.prefs.model===2
+  const accent=drive.car.accent
+  const rpm=clamp(drive.rpm/8700)
+  const gear=drive.v<-.15?'R':drive.gear||1
+  const back=c.createLinearGradient(0,0,0,171)
+  back.addColorStop(0,'#191e26')
+  back.addColorStop(.53,'#090e14')
+  back.addColorStop(1,accent+'29')
+  c.fillStyle=back
+  c.beginPath()
+  c.moveTo(12,103);c.quadraticCurveTo(77,9,205,9);c.quadraticCurveTo(334,9,398,103)
+  c.lineTo(388,159);c.quadraticCurveTo(205,187,22,159);c.fill()
+  c.shadowColor=accent+'90'
+  c.shadowBlur=8
+  label(c,drive.car.name.toUpperCase(),205,34,13,accent,'Barlow')
+  c.shadowBlur=0
+  for(let i=0;i<33;i++) {
+    const t=i/32
+    const x=85+240*t,y=48+Math.pow((t-.5)*2,2)*31
+    line(c,x,y,x+1,y+(i%4===0?16:10),5,i>32*rpm?'#3c4752':t>.84?'#ff4520':accent)
+  }
+  c.shadowColor='#ffffff68';c.shadowBlur=7
+  label(c,speed,205,105,62,'#fff','Digits')
+  c.shadowBlur=0
+  label(c,'KM/H',205,141,11,accent,'Barlow')
+  label(c,gear,109,116,37,accent)
+  label(c,rally?'AWD':'RWD',109,139,10,'#c9d9ea','Barlow')
+  label(c,Math.round(drive.nitro*100)+'%',304,113,24,accent)
+  label(c,'NITRO',304,136,10,'#c9d9ea','Barlow')
+  if(rally) {
+    for(const side of [-1,1]){
+      const x=205+side*154
+      for(let j=0;j<5;j++)line(c,x,106+j*8,x+side*11,106+j*8,4,j<5*drive.nitro?accent:'#566877')
+    }
+  }
+}
+
 export class Cockpit {
   constructor(images) {
     this.plate=makeDials()
     this.ctx=$('gauges').getContext('2d')
     this.g=$('glass').getContext('2d')
-    this.rim=$('wheel')
-    this.rim.src=images.wheel.src
+    this.rim=$('rotor')
+    $('wheel').src=images.wheel.src
     $('dashboard').src=images.cabin.src
     this.layer=$('cabin')
     this.wet=-1
@@ -117,8 +155,15 @@ export class Cockpit {
     const c=this.ctx
     c.setTransform(2,0,0,2,0,0)
     c.clearRect(0,0,410,192)
-    c.drawImage(this.plate,0,0,410,192)
     const speed=Math.round(Math.abs(drive.v)*3.6)
+    if(this.model!==drive.car) {
+      this.model=drive.car
+      this.rim.style.setProperty('--accent',drive.car.accent)
+    }
+    const rot=(drive.steer*(drive.arena?1.34:.61)+clamp(drive.at(5).bend*drive.v*.75,-.16,.16))*(drive.prefs.motion?1:.61)
+    this.rim.style.transform=`rotate(${rot}rad)`
+    if(drive.prefs.model)return cluster(c,drive,speed)
+    c.drawImage(this.plate,0,0,410,192)
     hand(c,78,111,55,speed/320)
     hand(c,331,111,55,drive.nitro)
     hand(c,205,93,73,drive.rpm/9000)
@@ -129,8 +174,6 @@ export class Cockpit {
     c.shadowBlur=0
     label(c,drive.v<-.15?'R':drive.gear||1,331,111,24,color)
     label(c,'NUSA',78,130,7,'#e3c595','Barlow')
-    const rot=(drive.steer*.48+clamp(drive.at(5).bend*drive.v*.75,-.16,.16))*(drive.prefs.motion?1:.61)
-    this.rim.style.transform=`rotate(${rot}rad)`
   }
   window(drive,fx) {
     const c=this.g,w=this.w,h=this.h

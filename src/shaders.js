@@ -67,8 +67,9 @@ in vec2 vUV;
 flat in int mat;
 out vec4 outputColor;
 void main(){
+  if (mat==25) discard;
   if ((mat==13||mat==16)&&texture(objects,vUV).a<.36) discard;
-  outputColor=vec4(.36,.36,.36,1.);
+  outputColor=vec4(vec3(mat==26?.05:.36),1.);
 }
 `
 
@@ -104,6 +105,7 @@ void main(){
   float plane=uScreen.x+uScreen.z*(p.x-.5)*uScreen.y;
   float a=(p.x-.5)*.41/uScreen.w;
   vec2 q=vec2(uSky.x+a,.865+(p.y-plane)*1.67/uScreen.y/uScreen.w);
+  q.x=1.-abs(fract(q.x*.5)*2.-1.);
   q=clamp(q,vec2(.001),vec2(.999));
   q.y/=3.;
   vec3 col=texture(horizon,q).rgb;
@@ -138,6 +140,7 @@ uniform sampler2DArray materials;
 uniform sampler2D objects;
 uniform sampler2D boards;
 uniform sampler2D road;
+uniform sampler2D horizon;
 uniform sampler2D shadows;
 uniform float uHead;
 uniform float uShadows;
@@ -157,7 +160,7 @@ float stripe(float x,float width) {
 }
 void main() {
   float dist=length(rel);
-  if(dist>uFar) discard;
+  if(dist>uFar || mat==26) discard;
   if(mat==15) {
     vec2 d=(vUV-.5)*2.;
     float mag=dot(d,d);
@@ -176,7 +179,7 @@ void main() {
   float dark=0.;
   float shadow=1.;
   float roadLight=0.;
-  bool pavement=mat==8||mat==18||mat==19||mat==20;
+  bool pavement=mat==8||mat==18||mat==19||mat==20||mat==27;
   if (mat<4||pavement) {
     float mask=(1.-smoothstep(.382,.49,max(abs(shadowUV.x-.5),abs(shadowUV.y-.5))))*uShadows;
     if(mask>.001) shadow=mix(1.,textureLod(shadows,shadowUV,1.25).r,mask);
@@ -197,7 +200,7 @@ void main() {
       if(mat==7) light+=albedo*lamp*.43;
     }
   } else if (pavement) {
-    float x=abs(vUV.x);
+    float x=mat==27?0.:abs(vUV.x);
     float s=vUV.y;
     vec3 surface=texture(road,vUV/8.).rgb;
     vec3 variation=texture(road,vUV*vec2(.23,.029)).rgb;
@@ -218,12 +221,12 @@ void main() {
       roadLight=exp(-.054*cycle*cycle)*lamp;
       if(mat==18 && mod(s,240.)<3.6) center=max(center,step(.49,fract(x*1.13))*step(x,3.86));
     }
-    if(mat==20) {center=0.;border=0.;}
+    if(mat==20||mat==27) {center=0.;border=0.;}
     float wear=clamp(grit*1.4+.29,.27,1.);
     albedo=mix(albedo,paint,center*wear);
     albedo=mix(albedo,vec3(.965,.955,.89),border*wear);
     float stud=stripe(x-.02,.066)*stripe(mod(s+2.,10.)-5.,.11);
-    if (mat!=20) light+=vec3(1.,.7,.13)*stud*.85;
+    if (mat!=20 && mat!=27) light+=vec3(1.,.7,.13)*stud*.85;
     dark=1.-color.b;
     float slick=smoothstep(.37,.69,variation.g+surface.b*.18);
     float puddle=wet*(.16+.81*slick);
@@ -256,6 +259,25 @@ void main() {
     if(board.a<.39) discard;
     albedo=board.rgb*color;
     light+=albedo*lamp*.57;
+  } else if(mat>=21) {
+    float face=sqrt(max(.0,1.-dot(vUV,vUV)));
+    vec2 reflected=2.*face*vUV;
+    float up=reflected.y;
+    float diffuse=clamp(dot(vec3(vUV,face),vec3(-.64,.733,.23)),0.,1.);
+    float rim=pow(1.-face,3.);
+    float highlight=pow(clamp(dot(vec3(vUV,face),vec3(-.35,.404,.845)),0.,1.),95.);
+    albedo*=.51+.29*vUV.y+.49*diffuse+.19*face;
+    if(mat==23) {
+      albedo+=.063*rim+.091*highlight;
+    } else if(mat!=25) {
+      vec2 q=vec2(1.-abs(fract((uSky.x+.42*reflected.x)*.5)*2.-1.),clamp(.911-up*.827,.005,.994)/3.);
+      vec3 reflection=textureLod(horizon,q+vec2(0.,uSky.z*.666666+uSky.y*.333333),mat==24?1.:2.).rgb;
+      reflection=mix(vec3(.105,.107,.118),reflection,smoothstep(-.051,.16,up));
+      float fresnel=mat==21?.145+rim*.46:mat==22?.435+rim*.46:.82;
+      if(mat==24) albedo*=.36;
+      albedo+=reflection*fresnel+vec3(1.,.92,.75)*highlight*(1.-rain)*1.37;
+      light+=lamp*reflection*vec3(.09,.149,.22)*fresnel;
+    }
   }
   vec3 tint=mix(vec3(1.08,1.044,.99),vec3(1.17,.759,.55),day);
   tint=mix(tint,vec3(.67,.76,.83),rain);
