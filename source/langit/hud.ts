@@ -1,6 +1,6 @@
 import type { Cue, Dungeon } from './dungeon.ts'
 import { artwork } from '../src/resources.js'
-import { skills } from './moves.ts'
+import { airborne, skills } from './moves.ts'
 import { chapters, clamp } from './route.ts'
 import type { Options, View } from './view.ts'
 
@@ -10,6 +10,16 @@ const price = (skill: typeof skills[number]) => skill.cost ?
   `${skill.cost} MP · ${skill.cd.toLocaleString('id-ID')} dtk` : 'Tanpa mana'
 const time = (t: number) => [Math.floor(t / 60), Math.floor(t % 60)].map(n => String(n).padStart(2, '0')).join(':')
 const opening = 'Dekati lawan · Tahan Z untuk kombo'
+const recordKey = (trial: boolean) => `silvershard.langit.best.${trial ? 'trial' : 'story'}`
+
+function record(trial: boolean) {
+  try {
+    const data = JSON.parse(localStorage.getItem(recordKey(trial)) || 'null')
+    if (['S','A','B','C'].includes(data?.rank) && Number.isFinite(data?.elapsed) && data.elapsed > 0) {
+      return data as { rank: string, elapsed: number }
+    }
+  } catch {}
+}
 
 function text(node: Element, value: string) {
   if (node.textContent !== value) node.textContent = value
@@ -35,9 +45,10 @@ export function createHud(view: View, settings: Options, touch: boolean) {
   const combo = el('combo'), damage = el('damage'), warning = el('warning')
   const notice = el('notice'), cast = el('cast'), eclipse = el('eclipse')
   const clock = el('clock'), guard = el('guard'), pain = el('pain')
+  const counter = el('counter')
   const mobile = document.querySelectorAll<HTMLElement>('#touchpad button')
   const floats: { node: HTMLElement, x: number, y: number, age: number, dir: number }[] = []
-  let messageTime = 0, castTime = 0, room = -1, count = 0, serial = 0
+  let messageTime = 0, castTime = 0, room = -1, count = 0, serial = 0, kind = ''
 
   el('walkTip').innerHTML = touch ?
     '<strong>Bergerak</strong> · Geser tuas sedikit untuk berjalan, lebih jauh untuk lari. Ketuk panah atas dua kali untuk lompat ganda. Tombol di atas tuas untuk hindar dan dash.' :
@@ -67,16 +78,19 @@ export function createHud(view: View, settings: Options, touch: boolean) {
     if (event === 'wait') message('Jurus belum siap')
     if (event === 'dry') message('Mana kurang · Pulihkan dengan Z')
     if (event === 'ground') message('Gunakan setelah mendarat')
-    if (event === 'evade') message(`Hindaran sempurna${amount ? ` · +${amount} MP` : ''}`)
+    if (event === 'evade') message(`Hindaran sempurna${amount ? ` · +${amount} MP` : ''}`, 1.18)
+    if (event === 'rage') message('Amukan Surya · Waspadai lima letusan!', 2.65)
     if (event === 'rescue') message('Angin mengangkatmu · Lompat lagi!', 1.9)
     if (event === 'round') {
-      if (skill === 'crossing') message(touch ? 'Terus ke kanan · Ketuk ↑ lagi di udara' : 'Terus ke kanan · Tekan Spasi lagi di udara', 4)
+      if (skill === 'reinforcement') message('Penjaga kedua mendekat!', 1.45)
+      else if (skill === 'cinderhorn') message('Kumbang Bara · Lompati serudukannya', 2.2)
+      else if (skill === 'crossing') message(touch ? 'Terus ke kanan · Ketuk ↑ lagi di udara' : 'Terus ke kanan · Tekan Spasi lagi di udara', 4)
       else message('Takhta Surya · HP dan MP dipulihkan sebagian', 2.6)
     }
     if (event === 'wind') {
-      const move = skills.find(s => s.id === skill)
-      if (move && skill !== 'ultimate') {
-        cast.textContent = move.name
+      const name = skill === 'riposte' ? 'Balas Fajar' : skill === 'plunge' ? 'Tukik Ombak' : skills.find(s => s.id === skill)?.name
+      if (name && skill !== 'ultimate') {
+        cast.textContent = name
         cast.hidden = false
         castTime = .95
       }
@@ -87,61 +101,78 @@ export function createHud(view: View, settings: Options, touch: boolean) {
       node.className = skill === 'beast' ? 'hurt' : amount >= 1000 ? 'strong' : ''
       node.textContent = (skill === 'beast' ? '−' : '') + fmt.format(amount)
       damage.append(node)
-      const left = x + (serial++ % 2 ? .48 : -.48)
+      const left = x + dir * (skill === 'beast' ? .41 : serial++ % 2 ? .21 : .97)
       for (const f of floats) {
-        if (f.age < .28 && Math.abs(f.x - left) < 1.34) f.y = Math.max(f.y, y + 1.23 - f.age)
+        if (f.age < .32 && Math.abs(f.x - left) < 1.47) f.y = Math.max(f.y, y + 1.55 - f.age)
       }
-      floats.push({ node, x: left, y: y + .69, age: 0, dir })
+      floats.push({ node, x: left, y: y + .94, age: 0, dir })
     }
   }
 
-  function reset() {
+  function reset(trial: boolean, replay: boolean) {
     floats.length = 0
     damage.replaceChildren()
     serial = count = castTime = messageTime = 0
     room = -1
-    combo.hidden = notice.hidden = warning.hidden = cast.hidden = eclipse.hidden = true
+    combo.hidden = notice.hidden = warning.hidden = cast.hidden = eclipse.hidden = counter.hidden = true
     pain.style.opacity = '0'
+    document.body.classList.toggle('replay', replay)
+    el('endReplay').hidden = !replay
+    for (const button of el('modes').querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String((button.dataset.action === 'trial') === trial))
+    }
+    el('description').innerHTML = trial ? 'Hadapi tiga penjaga tanpa jeda.<br>Waspadai amukan terakhir Sunwarden.' :
+      'Lompati pulau di atas awan.<br>Taklukkan Sunwarden di Takhta Surya.'
+    el('rankTip').textContent = `Peringkat S · Menang dalam ${trial ? 80 : 55} dtk, capai 12 hit, jangan jatuh, dan terima maksimal 850 kerusakan.`
+    const best = record(trial)
+    el('record').hidden = !best
+    if (best) el('record').textContent = `Rekor ${best.rank} · ${time(best.elapsed)}`
   }
 
-  function chapter(index: number) {
-    room = index
-    const boss = room === 2
-    const place = chapters[index]
+  function chapter(game: Dungeon) {
+    room = game.room
+    const f = game.enemy
+    kind = f.kind
+    const place = chapters[room]
+    const goal = room === 1 ? place.goal : `Kalahkan ${f.name}`
     el('chapter').textContent = el('place').textContent = place.name
-    el('goal').textContent = place.goal
-    view.canvas.setAttribute('aria-label', `${place.name} · ${place.goal}`)
+    el('goal').textContent = goal
+    view.canvas.setAttribute('aria-label', `${place.name} · ${goal}`)
     document.querySelectorAll('.path i').forEach((mark, i) => {
       mark.className = i < room ? 'past' : i === room ? 'current' : ''
     })
     el('foe').hidden = room === 1
     el('crossing').hidden = room !== 1
-    el('enemyName').textContent = boss ? 'Sunwarden' : 'Serigala Embun'
-    el('kind').textContent = boss ? 'Boss' : ''
-    el<HTMLImageElement>('enemyFace').src = artwork(boss ? 'sunwarden.webp' : 'mistfang.webp')
-    if (room === 0) message(opening, 3.5)
+    el('enemyName').textContent = f.name
+    el('kind').textContent = f.boss ? 'Boss' : f.beetle ? 'Elite' : ''
+    el<HTMLImageElement>('enemyFace').src = artwork((f.boss ? 'sunwarden' : f.kind) + '.webp')
+    if (room === 0 && !f.beetle) message(opening, 3.5)
   }
   function position(node: HTMLElement, x: number, y: number, scale = 1) {
     const point = view.screen(x, y)
     const w = view.canvas.clientWidth, h = view.canvas.clientHeight
     const left = clamp(point.x, w*.09, w*.91)
-    const top = clamp(point.y, h*.17, h*.82)
+    const top = clamp(point.y, h*(node === warning || cast.hidden ? .17 : .24), h*.82)
     node.style.transform = `translate3d(${left}px, ${top}px, 0) translate(-50%, -50%) scale(${scale})`
   }
   function update(game: Dungeon, dt: number) {
     const p = game.hero, f = game.enemy
-    if (room !== game.room) chapter(game.room)
+    if (room !== game.room || kind !== f.kind) chapter(game)
     hp(p.hp, p.max)
     mp(p.mp, 120)
     enemy(f.hp, f.max)
     text(clock, time(game.elapsed))
-    guard.hidden = !f.armored || f.dead || f.y > 0 || !!f.stun
+    guard.hidden = f.dead || f.spawn <= .5 && !game.furious && (!f.armored || f.y > 0 || !!f.stun)
+    text(guard, f.spawn > .5 ? 'Kebal sesaat' : f.armored && !f.stun && !f.y ? 'Tahan interupsi' : 'Amukan Surya')
+    counter.hidden = !p.riposte || !p.grounded || f.dead || Math.abs(f.x - p.x) >= 6.4
+    if (!counter.hidden) counter.style.setProperty('--time', String(p.riposte / 1.18))
     for (const slot of slots) {
       const { button, skill, timer } = slot
       const cooldown = game.cooldowns[skill.id]
-      const airborne = !p.grounded && skill.id !== 'z' && skill.id !== 'dash'
-      button.classList.toggle('dim', airborne || p.mp < skill.cost)
-      button.classList.toggle('ready', skill.id === 'ultimate' && !airborne && p.mp >= skill.cost && !cooldown)
+      const locked = !p.grounded && !airborne(skill.id)
+      button.classList.toggle('dim', locked || p.mp < skill.cost)
+      button.classList.toggle('ready', skill.id === 'ultimate' && !locked && p.mp >= skill.cost && !cooldown)
+      button.classList.toggle('counter', skill.id === 'z' && !counter.hidden)
       timer.hidden = !cooldown
       if (cooldown) {
         text(timer, cooldown < 1 ? (Math.ceil(cooldown*10)/10).toFixed(1) : String(Math.ceil(cooldown)))
@@ -154,6 +185,7 @@ export function createHud(view: View, settings: Options, touch: boolean) {
     }
     for (const button of mobile) button.classList.toggle('dim', p.mobility > 0)
     combo.hidden = game.streak < 2
+    if (!combo.hidden) combo.style.setProperty('--time', String(game.comboLife))
     if (count !== game.streak) {
       count = game.streak
       text(combo.querySelector('strong')!, String(count))
@@ -166,7 +198,7 @@ export function createHud(view: View, settings: Options, touch: boolean) {
     cast.hidden = castTime <= 0 || game.over || p.action?.id === 'ultimate'
     warning.hidden = f.attack <= .5 || game.over || p.action?.id === 'ultimate'
     if (!warning.hidden) {
-      text(warning.querySelector('span')!, f.style === 'pounce' ? 'Terkam' :
+      text(warning.querySelector('span')!, f.style === 'pounce' ? 'Terkam' : f.style === 'rush' ? 'Seruduk' :
         f.style === 'eruption' ? 'Letusan' : f.heavy ? 'Cakar kuat' : 'Cakar')
       warning.style.setProperty('--wind', String(Math.min(1, f.phase/f.windup)))
       position(warning, f.x, f.y + (f.boss ? 2.82 : 2.27))
@@ -192,15 +224,31 @@ export function createHud(view: View, settings: Options, touch: boolean) {
       eclipse.style.translate = settings.motion ? `${(alpha-1)*17}% 0` : '0'
     }
   }
-  function result(game: Dungeon) {
+  function result(game: Dungeon, replay: boolean) {
     const win = game.winner === 'hero'
+    el('resultMode').textContent = game.trial ? 'Ujian Senja' : 'Taman Langit'
     el('resultPage').classList.toggle('lost', !win)
     el('outcome').textContent = win ? 'Kemenangan' : 'Arka Tumbang'
     el('recap').textContent = win ? 'Sunwarden telah takluk. Taman Langit kembali tenang.' :
-      game.room === 2 ? 'Lompati cakar Sunwarden dan jauhi lingkaran api.' : 'Hindari cakar Serigala Embun saat tanah memerah.'
-    el('defeated').textContent = `${win ? 2 : game.room === 2 ? 1 : 0} / 2`
+      game.room === 2 ? 'Lompati cakar Sunwarden dan jauhi lingkaran api.' :
+        game.enemy.beetle ? 'Lompati serudukan Kumbang Bara, lalu serang dari belakang.' : 'Hindari cakar Serigala Embun saat tanah memerah.'
+    el('defeated').textContent = `${game.defeated} / ${game.trial ? 3 : 2}`
     el('elapsed').textContent = time(game.elapsed)
     el('best').textContent = `${game.best} hit`
+    el('details').textContent = `${game.dodges} hindaran sempurna · ${game.rescues} jatuh · ${fmt.format(game.damageTaken)} kerusakan diterima`
+    el('rank').hidden = !win
+    if (win) {
+      const best = record(game.trial)
+      const order = 'SABC'
+      const improved = !best || order.indexOf(game.rank) < order.indexOf(best.rank) || game.rank === best.rank && game.elapsed < best.elapsed
+      el('rank').textContent = `Peringkat ${game.rank}`
+      if (improved && !replay) {
+        try {
+          localStorage.setItem(recordKey(game.trial), JSON.stringify({ rank: game.rank, elapsed: game.elapsed }))
+          el('rank').textContent += ' · Rekor baru'
+        } catch {}
+      }
+    }
   }
   return { reset, update, emit, result }
 }

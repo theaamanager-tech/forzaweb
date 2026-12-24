@@ -1,5 +1,6 @@
 import argparse
 import json
+import time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -7,14 +8,14 @@ OBSERVER = """
 window.cues = []
 window.poses = new Set()
 window.addEventListener('langit:cue', ({detail: cue}) => {
-  const {room, elapsed, enemy} = langit
-  cues.push({at: +elapsed.toFixed(3), room, event:cue.event, skill:cue.skill, amount:cue.amount, style:enemy.style})
+  const {room, elapsed, enemy, tick} = langit
+  cues.push({at: +elapsed.toFixed(3), tick, room, ...cue, kind:enemy.kind, style:enemy.style})
 })
 function observe() {
   const g = window.langit
   if (g) {
     poses.add(g.clip)
-    poses.add((g.enemy.boss ? 'boss:' : 'wolf:') + g.enemy.clip)
+    poses.add((g.enemy.boss ? 'boss:' : g.enemy.kind === 'cinderhorn' ? 'beetle:' : 'wolf:') + g.enemy.clip)
   }
   requestAnimationFrame(observe)
 }
@@ -38,10 +39,11 @@ KEYS = {'z':'z', 'x':'heavy', '1':'dash', '2':'rise', '3':'bloom', '4':'solstice
         '5':'starfall', 'r':'ultimate', 'Space':'jump', 'Shift':'dodge', 'e':'step'}
 
 class Run:
-    def __init__(self, browser, url, api, touch, output, width=1280, portrait=False):
+    def __init__(self, browser, url, api, touch, output, width=1280, portrait=False, paced=False):
         self.api = api
         self.touch = touch
         self.output = output
+        self.paced = False
         self.errors = []
         w,h = (390,844) if portrait else (844,390) if touch else (width,round(width*9/16))
         self.page = browser.new_page(viewport={'width':w,'height':h}, has_touch=touch, is_mobile=touch)
@@ -59,11 +61,34 @@ class Run:
         assert renderer == api, f'Expected {api}, got {renderer}'
         assert self.page.evaluate('new Set(Array.from(document.querySelectorAll("[id]"), el => el.id)).size === document.querySelectorAll("[id]").length')
         self.wait('Array.from(document.images).every(image => image.naturalWidth > 0)')
-        print(api, 'touch' if touch else 'keyboard', 'ready', flush=True)
+        self.adapter = self.page.locator('canvas').get_attribute('data-adapter')
+        print(api, self.adapter, 'portrait' if portrait else 'touch' if touch else 'keyboard', 'ready', flush=True)
         self.page.wait_for_timeout(350)
+        if paced:
+            self.paced = True
+            self.frames = 0
+            self.page.set_default_timeout(180000)
+            now = int(time.time())
+            self.page.clock.install(time=now)
+            self.page.clock.pause_at(now+30)
+            self.advance()
+
+    def advance(self):
+        self.page.clock.fast_forward(60)
+        self.frames += 1
+        if self.frames % 24 == 0:
+            self.cdp.send('Page.captureScreenshot', {'clip': {'x':0,'y':0,'width':1,'height':1,'scale':1}})
 
     def wait(self, condition, timeout=15000):
-        self.page.wait_for_function(f'() => ({condition})', timeout=timeout)
+        if not self.paced:
+            self.page.wait_for_function(f'() => ({condition})', timeout=timeout)
+            return
+        audio = 'peak(' in condition or 'analyser' in condition
+        for _ in range(0, timeout, 60):
+            if self.page.evaluate(f'() => ({condition})'): return
+            self.advance()
+            if audio: self.page.wait_for_timeout(60)
+        raise TimeoutError(f'{condition} after {timeout} ms')
 
     def snap(self, name):
         if self.output:
@@ -141,6 +166,7 @@ class Run:
             self.up('a')
         self.wait("document.querySelector('#pausePage').hidden === false && analyser.context.state === 'suspended'")
         frozen = self.page.evaluate('langit')
+        if self.paced: self.page.clock.run_for(310)
         self.page.wait_for_timeout(310)
         assert self.page.evaluate('langit') == frozen
         self.click('#pausePage [data-action="options"]')
@@ -226,6 +252,9 @@ class Run:
         self.wait("cues.some(c => c.event==='mark')")
         self.snap('07-eruption')
         self.cast('r')
+        if self.paced and self.output:
+            self.wait("langit.clip === 'Eclipse' && langit.phase > .42")
+            self.snap('07b-invocation')
         self.wait("langit.clip === 'Eclipse' && langit.phase > .91")
         self.snap('08-ultimate')
         self.cast('5')
@@ -277,6 +306,7 @@ class Run:
 
     def win(self):
         self.page.evaluate('cues.length=0;poses.clear()')
+        if self.paced: self.advance()
         self.snap('00-title')
         if self.touch: self.click('#start')
         else: self.press('Enter')
@@ -286,14 +316,104 @@ class Run:
         self.bridge(True)
         self.boss()
 
-    def verify(self):
+    def counter(self, style):
+        self.wait(f"langit.enemy.style === '{style}' && langit.enemy.attack > .8")
+        self.snap('warn-'+style)
+        self.wait("langit.enemy.attack > .5 && langit.enemy.attack < .64")
+        self.press('Shift')
+        self.wait("langit.riposte > 0 && !document.querySelector('#counter').hidden")
+        self.snap('evade-'+style)
+        self.wait('langit.ready')
+        self.press('z')
+        self.wait("langit.clip === 'Finisher'")
+        self.wait(f"cues.some(c => c.event==='hit' && c.skill==='riposte' && c.style==='{style}')")
+        self.snap('counter-'+style)
+
+    def trial(self):
+        self.click('[data-action="trial"]')
+        self.wait("langit.trial && langit.clip === 'Guard' && langit.phase > .62")
+        self.snap('senja')
+        self.page.evaluate('cues.length=0;poses.clear()')
+        self.click('#start')
+        self.wait("document.body.dataset.mode==='play' && langit.elapsed > .18")
+        self.hold('d', .92)
+        self.wait('langit.x > 2.68')
+        self.up('d')
+        self.press('Space')
+        self.wait('langit.y > 1.42')
+        self.press('x')
+        self.wait("cues.some(c => c.event==='hit' && c.skill==='plunge')")
+        assert self.page.evaluate('langit.grounded && langit.enemy.hp === 10720')
+        self.snap('plunge')
+        self.air_combo()
+        for key in ('3','1','x'): self.cast(key)
+        self.hold('z')
+        self.wait('langit.defeated === 1')
+        self.up('z')
+        self.wait("langit.enemy.kind === 'cinderhorn' && langit.enemy.hp === 14800")
+        self.counter('rush')
+        for key in ('5','1','4','3'): self.cast(key)
+        self.hold('z')
+        self.wait('langit.room === 1 && langit.defeated === 2')
+        self.up('z')
+        self.bridge()
+        assert self.page.evaluate('langit.enemy.hp') == 35600
+        self.counter('pounce')
+        for key in ('r','5','1','4','3'): self.cast(key)
+        self.wait("langit.enemy.hp <= 17800 && cues.filter(c => c.event==='mark' && c.room===2).length >= 5")
+        assert self.page.evaluate("new Set(cues.filter(c=>c.event==='mark' && c.room===2).slice(-5).map(c=>c.x)).size") == 5
+        self.snap('furious')
+        self.air_combo()
+        self.cast('x')
+        self.cast('1')
+        self.hold('z')
+        self.wait('langit.winner',30000)
+        self.up('z')
+        self.wait("document.querySelector('#outcome').textContent==='Kemenangan'")
+        assert self.page.evaluate("langit.winner==='hero' && langit.defeated===3 && langit.dodges>=2 && !langit.rescues")
+        assert self.page.evaluate("cues.filter(c => c.room===2 && c.event==='flare').length >= 5")
+        assert {'beetle:Spawn','beetle:Strike','beetle:Death','Finisher','Victory'} <= set(self.page.evaluate('[...poses]'))
+        self.snap('result')
+        print('  trial victory, plunge, two counters, beetle rush and five boss flares: OK', flush=True)
+
+    def replay(self):
+        finish = self.page.evaluate('langit')
+        original = self.page.evaluate('cues')
+        best = self.page.evaluate("localStorage.getItem('silvershard.langit.best.trial')")
+        assert json.loads(best) == {'rank':finish['rank'],'elapsed':finish['elapsed']}
+        self.click('[data-action="replay"]')
+        self.wait('langit.replay && langit.elapsed > .42')
+        self.click('#endReplay')
+        self.wait("document.body.dataset.mode==='result'")
+        assert self.page.evaluate('langit') == finish
+        self.page.evaluate('cues.length=0')
+        self.click('[data-action="replay"]')
+        self.wait('langit.replay && langit.elapsed > .42')
+        self.page.keyboard.press('5')
+        self.snap('playback')
+        self.wait('langit.winner',95000)
+        assert self.page.evaluate('langit') == dict(finish, replay=True)
+        assert self.page.evaluate('cues') == original
+        assert self.page.evaluate("localStorage.getItem('silvershard.langit.best.trial')") == best
+        self.click('#resultPage [data-action="menu"]')
+        self.wait("document.body.dataset.mode==='title' && !document.querySelector('#record').hidden")
+        self.click('[data-action="story"]')
+        self.wait("!langit.trial && document.querySelector('#record').hidden")
+        print('  early exit, exact replay, live input ignored and separate record: OK', flush=True)
+
+    def verify(self, trial=False):
         try:
-            self.practice()
-            self.win()
-            self.loss()
+            if trial:
+                self.trial()
+                self.replay()
+            else:
+                self.practice()
+                self.win()
+                self.loss()
             assert not self.errors, self.errors
             if self.output:
                 data = self.page.evaluate('({poses:[...poses],cues,renderer:document.querySelector("canvas").dataset.renderer})')
+                data.update(adapter=self.adapter, paced=self.paced, trial=trial, touch=self.touch, viewport=self.page.viewport_size)
                 (self.output/'run.json').write_text(json.dumps(data,indent=2))
         except Exception:
             print(self.page.evaluate('({state:window.langit,cues:cues.slice(-8)})'),self.errors,flush=True)
@@ -309,6 +429,8 @@ if __name__ == '__main__':
     args.add_argument('--touch', action='store_true')
     args.add_argument('--portrait', action='store_true')
     args.add_argument('--software', action='store_true')
+    args.add_argument('--paced', action='store_true', help='Advance Chrome in 60 ms steps between inputs on slow renderers')
+    args.add_argument('--trial', action='store_true', help='Play Ujian Senja and compare its replay instead of the story route')
     args.add_argument('--output', type=Path)
     args.add_argument('--width', type=int, default=1280)
     cfg = args.parse_args()
@@ -320,6 +442,7 @@ if __name__ == '__main__':
         for backend, name in [('webgl','WebGL 2'),('webgpu','WebGPU')]:
             if cfg.renderer not in [backend,'both']: continue
             variant = '-portrait' if cfg.portrait else '-touch' if cfg.touch else ''
+            if cfg.trial: variant += '-trial'
             dest = cfg.output/(backend+variant) if cfg.output else None
-            Run(chrome, cfg.url, name, cfg.touch or cfg.portrait, dest, cfg.width, cfg.portrait).verify()
+            Run(chrome, cfg.url, name, cfg.touch or cfg.portrait, dest, cfg.width, cfg.portrait, cfg.paced).verify(cfg.trial)
         chrome.close()

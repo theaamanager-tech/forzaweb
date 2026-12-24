@@ -11,9 +11,9 @@ const uri = path => `data:${mime[extname(path)]};base64,${file(path).toString('b
 const images = (dir, paths) => Object.fromEntries(paths.map(path => [path, uri(`${dir}/${path}`)]))
 const forest = 'src/forest-stage/forest'
 const assets = {
-  artwork: images('assets', [...skills.map(s => s.icon), 'mistfang.webp', 'sunwarden.webp']),
+  artwork: images('assets', [...skills.map(s => s.icon), 'mistfang.webp', 'cinderhorn.webp', 'sunwarden.webp']),
   textures: images(forest, readdirSync(`source/${forest}`).filter(f => extname(f) in mime)),
-  models: Object.fromEntries(['arka-langit', 'beast', 'mistfang'].map(name =>
+  models: Object.fromEntries(['arka-langit', 'beast', 'mistfang', 'cinderhorn'].map(name =>
     [name, gzipSync(file(`assets/${name}.glb`), { level: 9 }).toString('base64')]))
 }
 

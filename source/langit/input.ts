@@ -1,4 +1,4 @@
-import type { Dungeon } from './dungeon.ts'
+import type { Session } from './session.ts'
 import { commands, type Command } from './moves.ts'
 
 type Key = Command | 'left' | 'right' | 'walk'
@@ -7,7 +7,7 @@ const keys: Record<string, Key> = {
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyC: 'walk'
 }
 
-export function controls(current: () => Dungeon, active: () => boolean, shortcut: (code: string) => boolean) {
+export function controls(current: () => Session, active: () => boolean, shortcut: (code: string) => boolean) {
   const held = new Map<string | number, Key>()
   const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-input]'))
   const stick = document.getElementById('stick')!
@@ -17,17 +17,18 @@ export function controls(current: () => Dungeon, active: () => boolean, shortcut
   function refresh() {
     const down = new Set(held.values())
     for (const button of buttons) button.classList.toggle('pressed', down.has(button.dataset.input as Key))
-    const game = current()
-    game.move = axis ? Math.sign(axis) : Number(down.has('right')) - Number(down.has('left'))
-    game.walk = axis ? Math.abs(axis) < .55 : down.has('walk')
-    game.zHeld = down.has('z')
+    current().input({
+      move: axis ? Math.sign(axis) : Number(down.has('right')) - Number(down.has('left')),
+      walk: axis ? Math.abs(axis) < .55 : down.has('walk'),
+      z: down.has('z')
+    })
   }
 
   function press(source: string | number, key: Key) {
-    if (!active() || current().over || held.has(source)) return
+    if (!active() || current().game.over || held.has(source)) return
     held.set(source, key)
     refresh()
-    if (key !== 'left' && key !== 'right' && key !== 'walk') current().input(key)
+    if (key !== 'left' && key !== 'right' && key !== 'walk') current().input({ command: key })
   }
 
   function release(source: string | number) {
@@ -43,7 +44,7 @@ export function controls(current: () => Dungeon, active: () => boolean, shortcut
   function reset() {
     held.clear()
     center()
-    current().release()
+    current().input({ release: true })
   }
   function drag(event: PointerEvent) {
     if (event.pointerId !== pointer) return

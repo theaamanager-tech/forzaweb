@@ -85,7 +85,7 @@ export async function actor(scene,asset,hero=false){
     sample(clip,t,dt,fade,body.loop,lastSerial!==body.serial)
     lastSerial=body.serial
   }
-  function tint(a,h){for(const mat of materials.values())mat.updateTint(a,h)}
+  function tint(a,h,dusk,floor){for(const mat of materials.values())mat.updateTint(a,h,dusk,floor)}
   const triangles=meshes.reduce((n,m)=>n+m.getTotalIndices()/3,0)
   return {root,meshes,nodes,skeleton,clips,sample,pose,socket,tint,triangles,feet,asset,current:()=>label}
 }

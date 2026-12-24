@@ -52,9 +52,9 @@
         <div id="pain"></div>
         <div id="damage"></div>
         <div id="warning" hidden><b>!</b><span></span><i></i></div>
-        <div id="combo" hidden><strong></strong><b>HIT</b><small></small></div>
+        <div id="combo" hidden><strong></strong><b>HIT</b><small></small><i></i></div>
         <div id="cast" hidden></div>
-        <div id="eclipse" hidden><img src="./assets/arka.webp" alt=""><span>Gerhana Fajar</span></div>
+        <div id="eclipse" hidden><img src="./assets/langit/gerhana.webp" alt=""><span>Gerhana<br>Fajar</span></div>
       </div>
     </div>
     <section id="loading" role="status">
@@ -69,7 +69,12 @@
         <div class="wordmark"><svg class="emblem"><use href="#sigil"/></svg>Silvershard</div>
         <h1>Taman<br><span>Langit</span></h1>
         <div class="filigree"><svg><use href="#shine"/></svg></div>
-        <p>Lompati pulau di atas awan.<br>Taklukkan Sunwarden di Takhta Surya.</p>
+        <div id="modes" role="group" aria-label="Pilih tantangan">
+          <button data-action="story" aria-pressed="true">Petualangan</button>
+          <button data-action="trial" aria-pressed="false">Ujian Senja</button>
+        </div>
+        <p id="description">Lompati pulau di atas awan.<br>Taklukkan Sunwarden di Takhta Surya.</p>
+        <div id="record" hidden></div>
         <button id="start" data-action="start" class="primary"><svg><use href="#blade"/></svg>Mulai Dungeon<kbd>Enter</kbd></button>
         <div class="utility">
           <button data-action="help"><svg><use href="#book"/></svg>Panduan</button>
@@ -102,6 +107,8 @@
       </div>
       <div id="crossing" hidden><span>Seberangi pulau terapung</span><b>Menuju Takhta Surya <svg><use href="#dash"/></svg></b></div>
       <div id="notice" role="status" hidden></div>
+      <div id="counter" role="status" hidden>Hindar sempurna · <kbd>Z</kbd> Balas Fajar<i></i></div>
+      <button id="endReplay" data-action="endReplay" hidden><svg><use href="#play"/></svg> Tayangan ulang <span>Akhiri</span></button>
       <div id="movement">
         <div><kbd>A</kbd><kbd>D</kbd> Lari</div><div><kbd>Spasi</kbd> Lompat</div>
         <div><kbd>E</kbd> Dash</div><div><kbd>Shift</kbd> Hindar</div>
@@ -146,10 +153,11 @@
         <h2>Panduan</h2>
         <div class="guide">
           <p id="walkTip"></p>
-          <p><strong>Kombo udara</strong> · Dekati lawan, tekan <b>2</b> lalu tahan <b>Z</b>. Serangan biasa memulihkan mana.</p>
-          <p><strong>Bahaya</strong> · Lompat atau hindari area merah. Saat lawan tahan interupsi, gunakan Taring Langit atau Gerhana Fajar.</p>
+          <p><strong>Kombo udara</strong> · Dekati lawan, tekan <b>2</b> lalu tahan <b>Z</b>. Sambung dengan <b>X</b> untuk menukik. Tebasan biasa memulihkan mana.</p>
+          <p><strong>Serang balik</strong> · Hindari hantaman tepat waktu lalu tekan <b>Z</b> di tanah. Tembus pertahanan dengan serang balik, <b>2</b> atau <b>R</b>.</p>
         </div>
         <div id="reference"></div>
+        <p id="rankTip"></p>
         <p class="shortcuts"><b>Esc / P</b> Jeda · <b>H</b> Panduan · <b>M</b> Suara · <b>F</b> Layar penuh · <b>F3</b> Renderer</p>
         <button data-action="back" class="secondary">Kembali</button>
       </section>
@@ -158,7 +166,7 @@
         <h2>Pengaturan</h2>
         <div class="preferences">
           <label>Grafis<select id="quality"><option value="low">Ringan</option><option value="high">Tinggi</option><option value="ultra">Ultra</option></select></label>
-          <label>Resolusi<select id="resolution"><option value="0">Otomatis</option><option>540</option><option>720</option><option>1080</option><option>1440</option></select></label>
+          <label>Resolusi<select id="resolution"><option value="0">Otomatis</option><option>540</option><option>720</option><option>1080</option><option>1440</option><option>2160</option></select></label>
           <label>Efek suara<input type="range" id="sound" min="0" max="100"><output for="sound"></output></label>
           <label>Musik<input type="range" id="music" min="0" max="100"><output for="music"></output></label>
           <label>Bisukan semua<input type="checkbox" id="muted"></label>
@@ -170,17 +178,20 @@
       </section>
       <section id="resultPage" hidden>
         <svg class="emblem"><use href="#sigil"/></svg>
-        <div class="eyebrow">Taman Langit</div>
+        <div class="eyebrow" id="resultMode">Taman Langit</div>
         <h2 id="outcome"></h2>
         <div class="filigree"><svg><use href="#shine"/></svg></div>
         <p id="recap"></p>
+        <div id="rank" hidden></div>
         <dl>
           <div><dt>Penjaga</dt><dd id="defeated"></dd></div>
           <div><dt>Waktu</dt><dd id="elapsed"></dd></div>
           <div><dt>Kombo terbaik</dt><dd id="best"></dd></div>
         </dl>
+        <p id="details"></p>
         <div class="actions">
           <button data-action="start" class="primary"><svg><use href="#redo"/></svg>Main Lagi</button>
+          <button data-action="replay" class="secondary"><svg><use href="#play"/></svg>Tonton Ulang</button>
           <button data-action="menu" class="secondary">Menu Utama</button>
         </div>
       </section>

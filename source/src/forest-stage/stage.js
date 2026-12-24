@@ -90,7 +90,7 @@ export function createStage(B, scene, ultra=true, route) {
   paint('dust',glow,false,'add')
   if(route){
     paint('bloom',tex('blossom.webp'),false,'clip',1.06)
-    paint('dusk',tex('skies.webp'),false,'blend')
+    paint('dusk',tex('senja.webp'),false,'blend')
     paint('canopy',tex('shade.webp'),false,'blend')
     materials.canopy.diffuseTexture.hasAlpha=true
     materials.glow.alpha=.69
@@ -1078,8 +1078,12 @@ export function createStage(B, scene, ultra=true, route) {
     scene.fogDensity=gate?.022:theme.density
     if(!gate) {
       if(!materials.clouds){
-        paint('clouds',tex('skies.webp'))
+        paint('clouds',tex(route?'fajar.webp':'skies.webp'))
         materials.clouds.fogEnabled=false
+        if(route)for(const mat of [materials.clouds,materials.dusk]){
+          mat.diffuseTexture.wrapU=B.Texture.MIRROR_ADDRESSMODE
+          mat.diffuseTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE
+        }
         paint('marble',materials.granite.diffuseTexture,false,'solid',1.31)
         paint('metalwork',materials.relief.diffuseTexture,false,'solid',1.5)
       }
@@ -1115,12 +1119,19 @@ export function createStage(B, scene, ultra=true, route) {
   }
   if(route)setZone('garden')
   quality(ultra)
-  const update=(dt,time,focusX=0)=>{
+  const surfaces=Object.values(materials)
+  const update=(dt,time,focusX=0,dusk=sat((focusX-20)/11),veil=0)=>{
     flow.vOffset=(time*.61)%1
     if(route){
-      const dusk=sat((focusX-20)/11)
+      materials.dusk.diffuseTexture.uOffset=materials.clouds.diffuseTexture.uOffset=sin(time*.038)*.018-.17
       materials.dusk.alpha=.001+.998*dusk
-      scene.fogColor.set(.68+.32*dusk,.87-.09*dusk,.97-.33*dusk)
+      scene.fogColor.set((.61+.33*dusk)*(1-veil),(.83-.16*dusk)*(1-veil),(.98-.28*dusk)*(1-veil*.59))
+      for(const mat of surfaces) {
+        mat.emissiveColor.set((.94+.06*dusk)*(1-veil*.96),(.96-.132*dusk)*(1-veil*.89),(1-.109*dusk)*(1-veil*.57))
+      }
+      materials.glow.alpha=(.56+.14*dusk)*(1-veil)
+      materials.canopy.alpha=.87
+      materials.rays.alpha=.78*(1-veil)
       daylight.uOffset=Math.sin(time*.55)*.006
     }
     for(const {mesh,animate} of motions) animate(mesh,time,focusX)

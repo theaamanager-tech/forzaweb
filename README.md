@@ -1,6 +1,6 @@
 # Silvershard · Taman Langit
 
-**0.3.0 · Game aksi pedang 3D untuk satu pemain.** Kendalikan Arka dengan pedang Orison, kalahkan Serigala Embun, seberangi pulau-pulau di atas awan, lalu hadapi Sunwarden di Takhta Surya. Satu dungeon ini bisa ditamatkan dari menu hingga layar hasil tanpa akun atau layanan daring.
+**0.3.1 · Game aksi pedang 3D untuk satu pemain.** Kendalikan Arka dengan pedang Orison, kalahkan Serigala Embun, seberangi pulau-pulau di atas awan, lalu hadapi Sunwarden di Takhta Surya. Pilih **Petualangan** untuk rute cerita, atau **Ujian Senja** untuk menghadapi Kumbang Bara dan Sunwarden yang lebih kuat. Setelah menang, **Tonton Ulang** memutar gerakan yang benar-benar terjadi; perekaman input berjalan pada simulasi tetap 120 Hz. Semua bisa dimainkan tanpa akun atau layanan daring.
 
 ![Pertarungan Arka di Taman Langit, direkam dari game di Chrome](previews/taman-langit.webp)
 

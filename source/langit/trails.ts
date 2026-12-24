@@ -7,11 +7,13 @@ type Point = BABYLON.Vector3
 
 export interface Model {
   root: BABYLON.TransformNode
+  nodes: Record<string, BABYLON.TransformNode>
   meshes: BABYLON.AbstractMesh[]
   clips: Record<string, { tracks: unknown[] }>
   skeleton: BABYLON.Skeleton
   pose: (body: Dungeon['hero'] | Dungeon['enemy'], dt: number) => void
-  tint: (a: number, h: number) => void
+  sample: (clip: string, seconds: number, dt: number, fade: number, loop: boolean) => void
+  tint: (a: number, h: number, dusk: number, floor: number) => void
   socket: (name: string) => Point | null
 }
 
@@ -67,7 +69,9 @@ function echoes(scene: BABYLON.Scene, arka: Model) {
   return (game: Dungeon, dt: number) => {
     const p = game.hero
     if (game.clock < last) last = -Infinity
-    if (dt && (p.evade > .042 || p.action?.id === 'dash' && p.phase < .31) && game.clock - last >= .067) {
+    const lunging = p.action?.id === 'dash' && p.phase < .31 ||
+      p.action?.id === 'riposte' && p.phase > .6 && p.phase < 1.18
+    if (dt && (p.evade > .042 || lunging) && game.clock - last >= .067) {
       remember()
       last = game.clock
     }
@@ -83,8 +87,8 @@ export function bladeEffects(scene: BABYLON.Scene, arka: Model) {
   const { mesh } = lightMesh(scene, 'Jejak Orison')
   mesh.hasVertexAlpha = true
   mesh.alphaIndex = 50
-  const history: { hand: Point, tip: Point, at: number }[] = []
-  const size = 18
+  const history: { hand: Point, blade: Point, at: number }[] = []
+  const size = 28
   const pos = new Float32Array(size * 9)
   const rgba = new Float32Array(size * 12)
   const indices: number[] = []
@@ -105,20 +109,35 @@ export function bladeEffects(scene: BABYLON.Scene, arka: Model) {
     if (last !== serial || !game.clock) history.length = 0
     last = serial
     const id = action?.id
-    if (dt && id && moves[id].hits.some(t => phase >= t - .113 && phase < t + .142)) {
-      const hand = arka.socket('WeaponSocket.R')!, tip = arka.socket('BladeTip')!
-      history.push({ hand, tip, at: game.clock })
+    const rate = id === 'riposte' ? 2.5 : 1
+    if (dt && id && moves[id].hits.some(t => phase >= t - .113 * rate && phase < t + .142 * rate)) {
+      const hand = arka.socket('WeaponSocket.R')!, blade = arka.socket('BladeTip')!.subtractInPlace(hand)
+      const prior = history.at(-1)
+      if (prior) {
+        const span = game.clock - prior.at
+        const steps = Math.min(10, Math.round(span * 120))
+        const dot = B.Vector3.Dot(prior.blade, blade) / (prior.blade.length() * blade.length())
+        if (dot < -.985 || span > .12) history.length = 0
+        else for (let i = 1; i < steps; i++) {
+          const t = i / steps
+          const shaft = new B.Vector3()
+          B.Vector3.SlerpToRef(prior.blade, blade, t, shaft)
+          history.push({ hand: B.Vector3.Lerp(prior.hand, hand, t), blade: shaft, at: prior.at + span*t })
+        }
+      }
+      history.push({ hand, blade, at: game.clock })
     }
     while (history.length > size || history[0]?.at < game.clock - .148) history.shift()
     mesh.isVisible = history.length >= 2
     if (!mesh.isVisible) return
-    const warm = id === 'solstice' || id === 'ultimate'
+    const warm = id === 'solstice' || id === 'ultimate' || id === 'riposte'
     for (let i = 0; i < history.length; i++) {
-      const { hand, tip, at } = history[i]
+      const { hand, blade, at } = history[i]
       const alpha = (1 - (game.clock - at) / .148) ** 2
       for (let j = 0; j < 3; j++) {
         const index = i * 3 + j
-        B.Vector3.LerpToRef(hand, tip, j === 0 ? .28 : j === 1 ? .93 : 1.02, lerp)
+        blade.scaleToRef(j === 0 ? .28 : j === 1 ? .93 : 1.02, lerp)
+        lerp.addInPlace(hand)
         lerp.toArray(pos, index * 3)
         const k = index * 4
         rgba[k] = warm || j === 2 ? 1 : .054

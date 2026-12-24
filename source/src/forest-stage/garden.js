@@ -5,24 +5,21 @@ const tau=PI*2
 
 function sky(w){
   const {batch,white,glowAt,ivory,C,pick,r,kinetic,triangle,materials}=w
-  const strip=(b,h0,h1,v0,v1,a=white,d=a)=>b.quad(
-    [-141,h0,-76],[163,h0,-76],[163,h1,-76],[-141,h1,-76],a,d,-.29,1.31,v0,v1)
-  strip(batch('clouds'),-20,25,.751,.999)
-  strip(batch('clouds'),25,83,.999,.92,white,C(0x5183dc))
-  strip(batch('clouds'),-79,-20,.885,.751)
-  const sunset=batch('dusk')
-  const band=(y1,y2,v1,v2)=>sunset.quad([-140,y1,-75],[162,y1,-75],[162,y2,-75],[-140,y2,-75],
-    white,white,-.33,1.34,v1,v2)
-  band(-79,-20,.17,.002)
-  band(-20,25,.002,.249)
-  band(25,83,.249,.154)
+  for(const [name,z] of [['clouds',-76],['dusk',-75.9]]){
+    const b=batch(name)
+    const strip=(h0,h1,v0,v1,a=white,d=a)=>b.quad(
+      [-154,h0,z],[188,h0,z],[188,h1,z],[-154,h1,z],a,d,-.82,1.82,v0,v1)
+    strip(-32,24,0,1)
+    strip(24,89,1,.95,white,C(0x434790))
+    strip(-88,-32,.15,0,C(0x8994d3),white)
+  }
   materials.dusk.disableDepthWrite=true
   const haze=batch('heavens')
   for(let i=0;i<3;i++){
     const z=-61+i*6
     for(let x=-85;x<113;x+=r(7,11)){
       const k=r(4,13)
-      const h=r(-7,4.5)-i*2.2
+      const h=r(-14,-4.5)-i*2.2
       const blue=C(pick([0x5589bd,0x7c9ad3,0x5789ae]))
       const color=w.mix(blue,C(0xccf7fb),.56-i*.13)
       const slant=r(-.6,.6)

@@ -1,4 +1,5 @@
-import { Dungeon, type Cue } from './dungeon.ts'
+import type { Cue } from './dungeon.ts'
+import { Session } from './session.ts'
 import { createHud, el } from './hud.ts'
 import { controls } from './input.ts'
 import { createSound } from './sound.ts'
@@ -15,7 +16,7 @@ const settings: Options = {
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey) || '{}')
   if (['low','high','ultra'].includes(saved.quality)) settings.quality = saved.quality
-  if ([0,540,720,1080,1440].includes(saved.resolution)) settings.resolution = saved.resolution
+  if ([0,540,720,1080,1440,2160].includes(saved.resolution)) settings.resolution = saved.resolution
   for (const key of ['sound','music'] as const) {
     if (Number.isFinite(saved[key]) && saved[key] >= 0 && saved[key] <= 100) settings[key] = saved[key]
   }
@@ -48,11 +49,13 @@ async function main() {
   const hud = createHud(view, settings, touch)
   const test = query.has('uji')
   const pages: Page[] = []
-  let game = new Dungeon(emit)
+  let run = new Session(emit)
+  let game = run.game
+  let completed: Session | undefined
   let mode: 'title' | 'play' | 'result' = 'title'
   let previous = 0, dirty = true
   const active = () => mode === 'play' && !sheet.open && !game.winner
-  const input = controls(() => game, active, shortcut)
+  const input = controls(() => run, () => active() && !run.replay, shortcut)
 
   function emit(cue: Cue) {
     if (cue.event === 'death' && game.over) input.reset()
@@ -66,9 +69,11 @@ async function main() {
       const p = game.hero, f = game.enemy
       return {
         room: game.room, elapsed: game.elapsed, clock: game.clock, winner: game.winner,
+        trial: game.trial, replay: run.replay, tick: run.tick, defeated: game.defeated, rank: game.rank,
+        dodges: game.dodges, rescues: game.rescues, riposte: p.riposte, best: game.best,
         x: p.x, y: p.y, grounded: p.grounded, clip: p.clip, hp: p.hp, mp: p.mp, phase: p.phase,
         ready: !p.action && !p.stun && !p.evade && p.grounded && !game.over,
-        enemy: { x: f.x, y: f.y, hp: f.hp, clip: f.clip, attack: f.attack, style: f.style, boss: f.boss }
+        enemy: { x: f.x, y: f.y, hp: f.hp, clip: f.clip, attack: f.attack, style: f.style, boss: f.boss, kind: f.kind }
       }
     } })
   }
@@ -166,16 +171,19 @@ async function main() {
     close()
     if (mode === 'play') audio.resume()
   }
-  function enter(next: 'title' | 'play') {
+  function enter(next: 'title' | 'play', trial = game.trial, replay = false) {
+    const switching = mode === 'title' && next === 'title' && trial !== game.trial
     close()
     input.reset()
     mode = next
     document.body.dataset.mode = mode
-    game = new Dungeon(emit)
-    if (mode === 'title') game.hero.pose('Peace', true)
-    view.reset(game)
+    run = new Session(emit, trial, replay ? completed?.tape : undefined)
+    if (!replay) completed = undefined
+    game = run.game
+    if (mode === 'title') game.hero.pose(trial ? 'Guard' : 'Peace', true)
+    view.reset(game, switching)
     resize()
-    hud.reset()
+    hud.reset(game.trial, run.replay)
     if (mode === 'title') {
       view.canvas.setAttribute('aria-label', 'Arka di Taman Langit')
       audio.pause()
@@ -185,9 +193,28 @@ async function main() {
     }
     previous = performance.now()
   }
+  function result(replay = run.replay) {
+    if (!replay) completed = run
+    mode = 'result'
+    document.body.dataset.mode = mode
+    hud.result(game, replay)
+    show('result')
+  }
   function action(id: string) {
     switch (id) {
+      case 'story': case 'trial': if ((id === 'trial') !== game.trial) enter('title', id === 'trial'); break
       case 'start': enter('play'); break
+      case 'replay': if (completed) enter('play', completed.game.trial, true); break
+      case 'endReplay':
+        if (run.replay && completed) {
+          run = completed
+          game = run.game
+          view.reset(game)
+          dirty = true
+          audio.pause()
+          result(true)
+        }
+        break
       case 'menu': enter('title'); break
       case 'pause': if (active()) show('pause'); break
       case 'help': case 'options': show(id); break
@@ -242,17 +269,12 @@ async function main() {
     dirty = false
     try {
       const title = mode === 'title'
-      const advanced = title ? dt : game.update(dt)
+      const advanced = title ? dt : run.update(dt)
       if (title) game.hero.phase += advanced
       else audio.tick()
       view.draw(game, dt, advanced, title)
       if (!title) hud.update(game, advanced)
-      if (game.winner && mode !== 'result') {
-        mode = 'result'
-        document.body.dataset.mode = mode
-        hud.result(game)
-        show('result')
-      }
+      if (game.winner && mode !== 'result') result()
     } catch (error) {
       view.engine.stopRenderLoop(render)
       audio.pause()

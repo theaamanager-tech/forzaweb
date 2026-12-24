@@ -14,8 +14,8 @@ const solid = [944, 448, 944, 448], glow = [653, 388, 893, 628];
 const edge = [769, 388, 771, 628], brush = [10, 653, 1014, 755], filaments = [10, 771, 1014, 871];
 const seal = [4, 4, 636, 636], dial = [645, 5, 1019, 379];
 const cloud = [5, 885, 335, 1018], rim = [345, 885, 675, 1018];
-const winds = {z1:.18, z2:.16, z3:.20, z4:.28, heavy:.44, dash:.19, rise:.22, air:.14, air2:.14, air3:.2, bloom:.384, solstice:.25, starfall:.9, ultimate:.90};
-const strokes = {z1:.265, z2:.245, z3:.31, z4:.38, heavy:.29, dash:.33, rise:.44, air:.38, air2:.31, air3:.36, bloom:.86, solstice:.32, starfall:.53, ultimate:.72};
+const winds = {z1:.18, z2:.16, z3:.20, z4:.28, heavy:.44, plunge:.63, riposte:.44, dash:.19, rise:.22, air:.14, air2:.14, air3:.2, bloom:.384, solstice:.25, starfall:.9, ultimate:.90};
+const strokes = {z1:.265, z2:.245, z3:.31, z4:.38, heavy:.29, plunge:.58, riposte:.47, dash:.33, rise:.44, air:.38, air2:.31, air3:.36, bloom:.86, solstice:.32, starfall:.53, ultimate:.72};
 
 function makeAtlas(B, scene) {
   const tex = new B.DynamicTexture('Etched steel', 1024, scene, true, B.Texture.TRILINEAR_SAMPLINGMODE);
@@ -182,7 +182,7 @@ function makeBatch(B, scene, atlas, additive) {
   };
 }
 
-export function createEffects(B, scene, lane) {
+export function createEffects(B, scene, lane, islands) {
   const atlas = makeAtlas(B,scene);
   const ink = makeBatch(B,scene,atlas,false), light = makeBatch(B,scene,atlas,true);
   const effects = [];
@@ -325,7 +325,7 @@ export function createEffects(B, scene, lane) {
   }
   function impact(skill,time) {
     const red=skill==='beast',big=skill==='ultimate';
-    const s=big?1.31:red?.73:skill==='z4'||skill==='heavy'||skill==='air'?1.13:.93;
+    const s=big?1.31:red?.73:['z4','heavy','air','plunge','riposte'].includes(skill)?1.13:.93;
     const color=red?rose:gold,accent=red?0xffac73:aqua;
     const angle=skill==='z2'||red?-.77:skill==='rise'?1.2:skill==='dash'?.07:skill==='z4'? -1.37:.54;
     const t=time/(big?.173:.153),z=.63;
@@ -384,14 +384,32 @@ export function createEffects(B, scene, lane) {
       }
     }
   }
-  function step(skill,t) {
+  function step(skill,t,force) {
+    if(skill==='walk'||skill==='run'){
+      const run=skill==='run',u=t/.38,a=fade(u,.12,1);
+      if(u>=1)return;
+      billow(.02,.01,-.08,-1,u,run?.32:.16);
+      for(let i=0;i<(run?5:2);i++){
+        const x=-(.08+rand()*(run?.87:.37))*ease(u),y=.035+(.05+rand()*.19)*Math.sin(u*Math.PI);
+        const z=rand()*.48-.22,w=.014+rand()*.021;
+        const dx=w*Math.cos(7*u+i),dy=w*Math.sin(7*u+i);
+        quad(ink,i%2?0xffc4d4:0xffedc1,.88*a,x-dx,y-dy,z,x-dy*.44,y+dx*.56,z,x+dx,y+dy,z,x+dy*.5,y-dx*.54,z);
+      }
+      return;
+    }
     if(skill==='slam'){
       ground(0,0,t,1.54,0,true);
       shards(0,.05,.34,t,23,1.6,2.7,6.73,gold,ice,.45,11);
       return;
     }
     const dash=skill==='dash'||skill==='dodge',jump=skill==='jump';
-    ground(0,0,t,dash?.87:jump?.67:.92,dash?-1:0);
+    const size=lane&&skill==='land'&&force ? .24+.65*force : .92;
+    if(lane&&force&&(jump||dash)){
+      const u=t/.42,v=ease(u),a=fade(u,.14,.99);
+      ring(0,.03,0,.43+v*.46,.067,ice,a,u,.84,.67);
+      disc(0,.04,0,.46+v*.39,-u,aqua,.83*a,dial);
+      shards(0,0,.17,t,12,-1.57,2.56,3.67,ice,gold,.42,1.7);
+    }else ground(0,0,t,dash?.87:jump?.67:size,dash?-1:0);
     if(dash) {
       const u=t/.27,a=fade(u,.14,1);
       const dodge=skill==='dodge';
@@ -473,6 +491,26 @@ export function createEffects(B, scene, lane) {
   }
   function wind(skill,t) {
     if(skill==='ultimate') return invocation(t);
+    if(skill==='riposte'){
+      const u=sat(t/.44),a=ease(u*4),r=.46+1.08*(1-u);
+      ring(0,.05,0,r,.082,gold,.86*a,u*3.8,.72,.7);
+      ring(0,.06,0,r+.11,.035,ice,.92*a,Math.PI+u*3.8,.68,.7);
+      for(let i=0;i<8;i++){
+        const k=i*Math.PI/4-u*2.5,x=Math.cos(k)*r,y=Math.sin(k)*r;
+        ray(x,.99+y,-.21,-x*.35,-y*.35,.033,i%2?lemon:aqua,a);
+      }
+      star(.25,1.14,.51,.36+u*.57,u*1.4,lemon,a);
+      return;
+    }
+    if(skill==='plunge'){
+      const u=sat(t/.18);
+      for(let i=0;i<11;i++){
+        const x=rand()*1.48-.63,y=.33+(rand()+t*5)%1;
+        ray(x,y,-.15,x*.32,.4+rand()*1.5,.018+rand()*.018,i%2?ice:aqua,u*.84,light);
+      }
+      haze(.25,.64,.23,.51,1.16,blue,u*.62);
+      return;
+    }
     if(skill==='bloom'){
       const u=t/.384,r=ease(u*2.87)*1.76;
       disc(0,.04,0,r,u*1.3,0x2041b8,.88,seal,ink);
@@ -673,9 +711,27 @@ export function createEffects(B, scene, lane) {
     shards(0,.12,.31,t,17,1.57,1.22,6.1,gold,rose,.46);
     ground(0,0,t,.84);
   }
-  function sword(skill,t,index) {
+  function sword(skill,t,index,airborne) {
     const u=t/strokes[skill],r=ease(u);
     switch(skill) {
+      case 'plunge':
+        cut([-.38,3.44,.14,1.44,2.44,.53,1.39,.57,.64,.42,.04,.53],-.46,tide,t/.31,ice,.36);
+        ground(0,0,t,1.27,0,true);
+        ring(0,.058,0,.45+r*2.31,.18*(1-u),ice,fade(u,.21,.97),0,1,.66);
+        for(const side of [-1,1]){
+          const dx=side*(1.65+1.35*r);
+          cut([0,.04,.23,dx*.58,.17,.38,dx*.91,.14,.39,dx,1.04+r,.18],side*.26,jade,u,lemon);
+          shards(dx*.55,.11,.33,t,17,side>0?1.12:2.02,1.29,5.72,aqua,lemon,.59,9);
+        }
+        star(.21,.27,.62,1.37,.08,ice,fade(u,.08,.53));
+        break;
+      case 'riposte':
+        cut([-1.73,.16,.01,.63,.11,.75,2.24,1.21,.66,3.1,2.54,.09],.32,jade,u,white);
+        cut([-.85,2.72,.21,1.14,2.16,.68,1.84,.63,.59,3.13,.19,.33],-.3,sun,t/.35,ice);
+        streaks(.59,1.11,u,17,3.86,.24,.93,lemon);
+        star(1.55,1.13,.71,1.34,.46,lemon,fade(u,.09,.49));
+        shards(1.63,1.09,.66,t,24,.22,2.47,7.73,gold,aqua,.46,5);
+        break;
       case 'bloom':frost(t);break;
       case 'solstice':whirl(t,index);break;
       case 'starfall':meteor(t,index);break;
@@ -717,7 +773,7 @@ export function createEffects(B, scene, lane) {
         cut([-3.29,1.23,-.24,-1.38,1.04,.13,1.02,.94,.41,3.33,.85,.14],-.105,tide,u);
         streaks(.53,.94,u,25,4.43,.095,1.61,ice);
         star(1.73,.96,.53,.89,.32,ice,fade(u,.12,.63));
-        ground(-.42,0,t,1,-1,true);
+        if(!airborne)ground(-.42,0,t,1,-1,true);
         break;
       case 'rise':
         cut([-.17,.04,.26,1.82,.08,.76,2.59,1.67,.54,1.21,3.87,-.24],.45,jade,t/.34,lemon,.34);
@@ -768,7 +824,7 @@ export function createEffects(B, scene, lane) {
 
   function shadows(body,model,hero) {
     const floor=body.floor??0,height=body.y-floor;
-    if(floor<0)return;
+    if(floor<0||height<-.01)return;
     const power=1/(1+height*.78);
     ox=body.x;oy=.025+floor;dir=1;
     const off=lane?lane(ox):0;
@@ -778,6 +834,18 @@ export function createEffects(B, scene, lane) {
     const scale=(hero?1:model.asset==='beast'?1.77:1.41)*(1+height*.16);
     shade(.14,model.root.position.z-off-.08,1.52*scale,.79*scale,.58*power);
     shade(0,model.root.position.z-off+.03,1.02*scale,.5*scale,.64*power);
+    if(lane&&hero&&height>.12){
+      const a=sat((height-.12)*1.7);
+      ring(0,.012,0,.46,.051,aqua,a*.86,body.phase*2,.75);
+      ring(0,.014,0,.38,.025,ice,a*.71,-body.phase*2,.61);
+    }
+    if(lane&&!body.dead){
+      const z=model.root.position.z-off;
+      for(let i=1;i<=3;i++){
+        const k=(i+height)*.23;
+        shade(.81*k,z-.63*k,(1.08-.11*i)*scale,.46*scale,.32*power);
+      }
+    }
     if(height>.38||body.dead)return;
     for(const name of model.feet){
       const p=model.socket(name);
@@ -786,7 +854,7 @@ export function createEffects(B, scene, lane) {
   }
   function warning(foe) {
     if(foe.attack<=.5)return;
-    ox=foe.style==='pounce'?foe.target:foe.x;oy=.038;dir=foe.face;
+    ox=foe.style==='pounce'||foe.style==='rush'?foe.target:foe.x;oy=.038;dir=foe.face;
     const end=foe.reach,u=sat(foe.phase/foe.windup),s=.46+u*.38;
     const c=foe.heavy?0xff3926:0xff752d;
     quad(ink,0x950e28,.32+u*.3,0,0,-s,end,0,-s,end,0,s,0,0,s);
@@ -803,21 +871,50 @@ export function createEffects(B, scene, lane) {
     ring(.46,.02,.03,.35+.93*(1-u),.048,c,.87);
   }
 
-  function emit(event,skill,x,y,direction,amount=0) {
+  function guide(x,time) {
+    dir=1;
+    for(let i=1;i<islands.length;i++){
+      const from=islands[i-1],to=islands[i];
+      const strength=sat((x-from.right+6)/3)*sat((to.left+.72-x)*1.47);
+      if(!strength)continue;
+      ox=from.right-.59;oy=from.top+.041;
+      for(let j=0;j<3;j++){
+        const dx=.22*j-.25,a=strength*(.75+.24*Math.sin(time*5-j));
+        for(const s of [-1,1]){
+          const z=s*.36;
+          quad(ink,0x183b66,a,dx-.149,0,z,dx-.01,0,z,dx+.24,0,0,dx+.08,0,0);
+          quad(light,ice,a,dx-.089,.005,z,dx-.028,.005,z,dx+.19,.005,0,dx+.12,.005,0);
+        }
+      }
+      for(let j=0;j<7;j++){
+        const u=(time*.77+j/7)%1,h=Math.sin(u*Math.PI);
+        const dx=(to.left-ox+.73)*u,dy=(to.top-oy)*u+1.48*h;
+        star(dx,dy,-.29,.074+.04*h,time+j,aqua,.69*h*strength);
+      }
+      ox=to.left+.73;oy=to.top+.041;
+      ring(0,0,0,.54,.047,ice,strength,time*1.8,.82);
+      disc(0,0,0,.76,0,aqua,.58*strength,glow);
+    }
+  }
+
+  function emit(event,skill,x,y,direction,amount=0,airborne=false) {
     let lifetime;
     switch(event) {
       case 'wind': lifetime=skill==='ultimate'?1.05:winds[skill];break;
       case 'slash': lifetime=skill==='heavy'?.72:strokes[skill];break;
       case 'step': lifetime=.46;break;
+      case 'evade': if(lane)lifetime=.46;break;
+      case 'rage': lifetime=1.32;break;
       case 'hit': lifetime=skill==='ultimate'?.51:.38;break;
       case 'attack': if(skill==='beast')lifetime=.29;break;
       case 'mark':lifetime=amount;break;
       case 'flare':lifetime=.46;break;
       case 'death':lifetime=1.62;break;
     }
-    if(lifetime) effects.push({event,skill,x,y,direction,amount,lifetime,time:0,seed:Math.imul(++id,2654435761)});
+    if(lifetime) effects.push({event,skill,x,y,direction,amount,airborne,lifetime,time:0,seed:Math.imul(++id,2654435761)});
   }
   function update(dt,duel,hero,beastModel) {
+    if(islands&&duel.room===1)guide(duel.hero.x,duel.clock);
     shadows(duel.hero,hero,true);
     if(beastModel){
       shadows(duel.enemy,beastModel,false);
@@ -826,21 +923,56 @@ export function createEffects(B, scene, lane) {
     let count=0;
     for(const fx of effects) {
       if(fx.event==='wind'&&duel.hero.action?.id!==fx.skill)continue;
+      if(fx.event==='mark'&&(duel.over||duel.enemy.dead))continue;
       const t=fx.time;
       fx.time+=dt;
       if(t>=fx.lifetime) continue;
       effects[count++]=fx;
       ox=fx.x;oy=fx.y;dir=fx.direction;seed=fx.seed;
       switch(fx.event) {
-        case 'wind': wind(fx.skill,t); break;
-        case 'slash': sword(fx.skill,t,fx.amount); break;
-        case 'step': step(fx.skill,t); break;
+        case 'wind':
+          if(fx.skill==='plunge'||fx.skill==='riposte'){
+            if(duel.hero.action.index)break;
+            ox=duel.hero.x;oy=duel.hero.y;
+          }
+          wind(fx.skill,t);
+          break;
+        case 'slash': sword(fx.skill,t,fx.amount,fx.airborne); break;
+        case 'step': step(fx.skill,t,fx.amount); break;
+        case 'evade':{
+          const u=t/fx.lifetime,r=ease(u),a=fade(u,.08,.94);
+          ring(0,.16+r*.37,0,.55+1.07*r,.087,ice,a,t*6,.85,.64);
+          ring(0,.38+r*.56,0,.39+.86*r,.038,lemon,a,3+t*5,.87,.68);
+          shards(.02,1,.27,t,16,1.57,TAU,4.95,ice,lemon,.45,1.7);
+          star(.36,1.21,.62,.9+r*.47,r*.69,ice,fade(u,.06,.65));
+          break;
+        }
         case 'hit': impact(fx.skill,t); break;
-        case 'attack': beast(t,duel.enemy.heavy); break;
+        case 'attack':
+          if(duel.enemy.style==='rush'){
+            cut([-2.72,.64,.29,.83,.21,.88,2.68,.5,.77,3.21,1.45,.22],.26,claw,t/.29,gold);
+            streaks(.42,.78,t/.29,19,3.15,.08,1.1,gold);
+            ground(1.26,0,t,.93);
+          }else beast(t,duel.enemy.heavy);
+          break;
+        case 'rage':{
+          const a=fade(t,.41,1.31);
+          ox=duel.enemy.x;oy=0;
+          ring(0,.056,0,1.09+ease(t*2)*1.37,.11,rose,a);
+          disc(0,.047,0,2.02,t,gold,a*.77,dial,ink);
+          ascend(0,.17,t,4,3.17,31,gold,rose,a);
+          shards(0,1.23,.32,t,31,1.57,TAU,6.81,rose,lemon,.81,4);
+          break;
+        }
         case 'mark':
           ring(0,.032,0,.96,.074,rose,1);
           disc(0,.038,0,.94,t*2,0xc70929,.88,dial,ink);
           disc(0,.04,0,.94*t/fx.lifetime,t*2,gold,.72,dial);
+          if(lane) {
+            const u=t/fx.lifetime;
+            ring(0,.05,0,.96*u,.073,lemon,.84);
+            ascend(0,.05,t,1.48,.16+u*u*1.28,12,gold,rose,.94);
+          }
           break;
         case 'flare':fire(t);break;
         case 'death':
