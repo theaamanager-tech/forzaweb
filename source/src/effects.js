@@ -227,14 +227,14 @@ export function createEffects(B, scene, lane, islands) {
     const u=r*Math.cos(angle),v=r*Math.sin(angle);
     quad(layer,c,a,x-u+v,y,z-v-u,x+u+v,y,z+v-u,x+u-v,y,z+v+u,x-u-v,y,z-v+u,region);
   }
-  function ring(x,y,z,r,w,c,a,phase=0,span=1,depth=1) {
+  function ring(x,y,z,r,w,c,a,phase=0,span=1,depth=1,layer=light) {
     const n=Math.ceil(60*span);
     let ax,bx,az,bz;
     for(let i=0;i<=n;i++){
       const t=i/n,f=phase+TAU*span*t,dx=Math.cos(f),dz=depth*Math.sin(f);
       const rw=span===1 ? w : w*4*t*(1-t);
       const cx=x+dx*r,cz=z+dz*r, ex=cx-dx*rw,ez=cz-dz*rw;
-      if(i) quad(light,c,a,ax,y,az,cx,y,cz,ex,y,ez,bx,y,bz);
+      if(i) quad(layer,c,a,ax,y,az,cx,y,cz,ex,y,ez,bx,y,bz);
       ax=cx;az=cz;bx=ex;bz=ez;
     }
   }
@@ -325,7 +325,7 @@ export function createEffects(B, scene, lane, islands) {
   }
   function impact(skill,time) {
     const red=skill==='beast',big=skill==='ultimate';
-    const s=big?1.31:red?.73:['z4','heavy','air','plunge','riposte'].includes(skill)?1.13:.93;
+    const s=big?1.31:red?.73:lane&&skill==='riposte'?.83:['z4','heavy','air','plunge'].includes(skill)?1.13:.93;
     const color=red?rose:gold,accent=red?0xffac73:aqua;
     const angle=skill==='z2'||red?-.77:skill==='rise'?1.2:skill==='dash'?.07:skill==='z4'? -1.37:.54;
     const t=time/(big?.173:.153),z=.63;
@@ -822,7 +822,7 @@ export function createEffects(B, scene, lane, islands) {
     shards(1.4,1.02,.39,t,8,-.83,.98,5.78,rose,0xff9866,.28,4);
   }
 
-  function shadows(body,model,hero) {
+  function shadows(body,model,hero,crossing=false) {
     const floor=body.floor??0,height=body.y-floor;
     if(floor<0||height<-.01)return;
     const power=1/(1+height*.78);
@@ -834,7 +834,7 @@ export function createEffects(B, scene, lane, islands) {
     const scale=(hero?1:model.asset==='beast'?1.77:1.41)*(1+height*.16);
     shade(.14,model.root.position.z-off-.08,1.52*scale,.79*scale,.58*power);
     shade(0,model.root.position.z-off+.03,1.02*scale,.5*scale,.64*power);
-    if(lane&&hero&&height>.12){
+    if(lane&&hero&&!crossing&&height>.12){
       const a=sat((height-.12)*1.7);
       ring(0,.012,0,.46,.051,aqua,a*.86,body.phase*2,.75);
       ring(0,.014,0,.38,.025,ice,a*.71,-body.phase*2,.61);
@@ -857,7 +857,7 @@ export function createEffects(B, scene, lane, islands) {
     ox=foe.style==='pounce'||foe.style==='rush'?foe.target:foe.x;oy=.038;dir=foe.face;
     const end=foe.reach,u=sat(foe.phase/foe.windup),s=.46+u*.38;
     const c=foe.heavy?0xff3926:0xff752d;
-    quad(ink,0x950e28,.32+u*.3,0,0,-s,end,0,-s,end,0,s,0,0,s);
+    quad(ink,0x950e28,(lane?.51:.32)+u*.3,0,0,-s,end,0,-s,end,0,s,0,0,s);
     quad(light,c,.4,0,0,-s,end*u,0,-s,end*u,0,s,0,0,s);
     for(const k of [-1,1]){
       const z=k*s;
@@ -871,8 +871,16 @@ export function createEffects(B, scene, lane, islands) {
     ring(.46,.02,.03,.35+.93*(1-u),.048,c,.87);
   }
 
-  function guide(x,time) {
+  function guide(x,time,landing) {
     dir=1;
+    if(landing){
+      ox=landing.x;oy=landing.y+.054;
+      const a=sat(landing.time*7),r=.48+.13*sat(landing.time);
+      ring(0,0,0,r+.035,.138,0x092e56,a*.9,0,1,1,ink);
+      ring(0,.006,0,r,.069,aqua,a);
+      for(let i=0;i<3;i++)ring(0,.01,0,r+.14,.062,lemon,a,time*3+i*TAU/3,.2);
+      star(0,.09,.02,.32,time,ice,a);
+    }
     for(let i=1;i<islands.length;i++){
       const from=islands[i-1],to=islands[i];
       const strength=sat((x-from.right+6)/3)*sat((to.left+.72-x)*1.47);
@@ -891,6 +899,7 @@ export function createEffects(B, scene, lane, islands) {
         const dx=(to.left-ox+.73)*u,dy=(to.top-oy)*u+1.48*h;
         star(dx,dy,-.29,.074+.04*h,time+j,aqua,.69*h*strength);
       }
+      if(landing)continue;
       ox=to.left+.73;oy=to.top+.041;
       ring(0,0,0,.54,.047,ice,strength,time*1.8,.82);
       disc(0,0,0,.76,0,aqua,.58*strength,glow);
@@ -914,8 +923,9 @@ export function createEffects(B, scene, lane, islands) {
     if(lifetime) effects.push({event,skill,x,y,direction,amount,airborne,lifetime,time:0,seed:Math.imul(++id,2654435761)});
   }
   function update(dt,duel,hero,beastModel) {
-    if(islands&&duel.room===1)guide(duel.hero.x,duel.clock);
-    shadows(duel.hero,hero,true);
+    const crossing=islands&&duel.room===1;
+    if(crossing)guide(duel.hero.x,duel.clock,duel.landingPoint);
+    shadows(duel.hero,hero,true,crossing);
     if(beastModel){
       shadows(duel.enemy,beastModel,false);
       warning(duel.enemy);
@@ -965,12 +975,20 @@ export function createEffects(B, scene, lane, islands) {
           break;
         }
         case 'mark':
+          if(lane)ring(0,.026,0,1.01,.21,0x7b0929,.96,0,1,1,ink);
           ring(0,.032,0,.96,.074,rose,1);
           disc(0,.038,0,.94,t*2,0xc70929,.88,dial,ink);
           disc(0,.04,0,.94*t/fx.lifetime,t*2,gold,.72,dial);
           if(lane) {
-            const u=t/fx.lifetime;
+            const u=t/fx.lifetime,soon=sat(1-(fx.lifetime-t)/.48);
             ring(0,.05,0,.96*u,.073,lemon,.84);
+            ring(0,.053,0,.94,.107,lemon,soon);
+            const y=.6-.32*soon;
+            for(const side of [-1,1]){
+              ray(0,y,.72,side*.19,.23,.079,0x780728,1);
+              ray(0,y+.01,.73,side*.18,.21,.045,soon>.5?lemon:0xff7944,1);
+            }
+            haze(0,.23,.71,.74,.53,rose,.65*soon);
             ascend(0,.05,t,1.48,.16+u*u*1.28,12,gold,rose,.94);
           }
           break;
@@ -988,5 +1006,5 @@ export function createEffects(B, scene, lane, islands) {
     ink.flush();
     light.flush();
   }
-  return {emit,update,clear(){effects.length=0;}};
+  return {emit,update,clear(){effects.length=0;if(lane)id=0;}};
 }

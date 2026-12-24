@@ -169,6 +169,38 @@ export class Dungeon {
     return this.trial && this.enemy.boss && this.enemy.hp <= this.enemy.max * .5
   }
 
+  get beetleSpawn() {
+    return this.hero.x < 3.3 ? 8.8 : -2.6
+  }
+
+  get eruptionEnd() {
+    const f = this.enemy
+    return this.bounded(f.x + f.face * (this.furious ? 9 : 6.04))
+  }
+
+  get lastMark() {
+    return this.flares.at(-1)?.x
+  }
+
+  get landingPoint() {
+    const p = this.hero
+    if (this.room !== 1 || p.grounded || p.evade || p.action) return
+    let soonest = Infinity
+    let point
+    for (const island of islands) {
+      const speed2 = p.vy * p.vy + 2 * gravity * (p.y - island.top)
+      if (speed2 < 0) continue
+      const time = (p.vy + Math.sqrt(speed2)) / gravity
+      if (time <= 0 || time >= soonest) continue
+      const x = this.bounded(p.x + p.speed * time)
+      if (x >= island.left && x <= island.right) {
+        point = { x, y: island.top, time }
+        soonest = time
+      }
+    }
+    return point
+  }
+
   get rank() {
     if (this.winner !== 'hero') return '—'
     const score = Number(!this.rescues) + Number(this.damageTaken <= 850) +
@@ -531,7 +563,7 @@ export class Dungeon {
 
   private eruption(f: Guardian) {
     const count = this.furious ? 5 : 3
-    const end = this.bounded(f.x + f.face * (this.furious ? 9 : 6.04))
+    const end = this.eruptionEnd
     const spacing = Math.min(2.12, Math.abs(end - f.x) / (count - 1))
     for (let i = 0; i < count; i++) {
       const x = end - f.face * (count - 1 - i) * spacing
@@ -556,7 +588,7 @@ export class Dungeon {
     f.x = this.bounded(f.x + f.vx * dt)
     f.vx *= Math.exp(-6.7 * dt)
     if (f.dead && this.room === 0 && this.trial && f.phase >= 1.45) {
-      this.enemy = new Guardian('cinderhorn', p.x < 3.3 ? 8.8 : -2.6)
+      this.enemy = new Guardian('cinderhorn', this.beetleSpawn)
       this.enemy.face = Math.sign(p.x - this.enemy.x)
       this.emit('round', 'cinderhorn', this.enemy)
       return

@@ -1,11 +1,15 @@
 # Lanjutkan Silvershard · Taman Langit
 
-**Checkpoint 0.3.1 · 24 Desember 2026 · `game/silvershard-taman-langit`.** Lanjutkan dari HEAD cabang ini, bukan ZIP 0.2 atau catatan lama di bawah. Pemilik menghentikan sesi agar dilanjutkan dari workspace lain. [README.md](README.md) adalah panduan bermain yang berlaku.
+**Checkpoint 0.3.1 · 24 Desember 2026 · `game/silvershard-taman-langit`.** Gunakan HEAD cabang ini, lanjutan `43ddb0a`, bukan `main` atau arsip Jejak Fajar di bawah. [README.md](README.md) adalah panduan bermain terkini.
 
-- **Sudah selesai dan diuji:** driver tetap 120 Hz dengan rekaman input untuk tayangan ulang, transisi gerak dan langkah kaki, kamera tempur adaptif, gerbang, cincin tempat mendarat, efek serangan/amukan, suara pontha, Ujian Senja tiga penjaga, Tukik Ombak, Balas Fajar, peringkat dan rekor lokal. Sunwarden Ujian Senja punya lima letusan saat marah. Tampilan 2160 tersedia, tetapi otomatis dibatasi untuk SwiftShader.
-- **Bukti terakhir:** 36 tes Node lulus (29 lama tidak diubah, 7 baru di `test/session.test.js`). Build dan HTML mandiri 22,6 MiB berhasil. Enam playthrough Chrome **WebGL 2 dan WebGPU × keyboard/sentuh landscape/sentuh portrait**, memakai SwiftShader dan `--paced`, lulus latihan gerak/audio/jeda, kemenangan lengkap, kematian dan kembali ke menu. Log dan gambar ada di `~/.capy/work/langit/verified/` pada mesin lama; tidak semua artefak QA tersebut ikut Git. Uji ini bukan FPS GPU fisik.
-- **Belum selesai:** jalankan `playtest.py --trial` untuk kedua renderer dan layout, uji mandiri dari `file://` tanpa jaringan, Jejak Fajar/viewer di kedua renderer, uji perangkat fisik, rekaman video gameplay bersuara dan hasil akhir 1080p. `~/.capy/work/langit/movie.mjs` berisi rencana input 60/30 fps untuk Ujian Senja; belum direkam. Periksa ulang keseimbangan dan visual hero/sky bila perlu. Tema baru tidak mengubah aset atau master lama.
-- **Ambil alih:** `git fetch origin game/silvershard-taman-langit && git switch game/silvershard-taman-langit`; jangan menyalin riwayat 0.2. `npm ci && npm run build && npm test && npm run portable`. Server: `node source/serve.mjs 4187`. Chrome SwiftShader: `python scripts/playtest.py --software --paced [--touch|--portrait] [--trial] --renderer both --output ../qa` (Playwright Python dan Chrome diperlukan). Tanpa `--paced`, render gambar lambat dapat melewatkan jendela input. Jangan menyebut waktu simulasi sebagai FPS nyata.
+### Perubahan sejak `43ddb0a`
+
+- Pose Arka bertahan selama jeda benturan. Transisi berbalik, mengerem dan mendarat lebih halus. Balas Fajar bergerak ke depan pada sumbu kedalaman, jejak Orison lebih singkat dan dibersihkan saat mengulang.
+- Kamera mengantisipasi masuknya Kumbang Bara serta ujung rangkaian letusan. Di Titian Awan, kamera mengikuti laju Arka; cincin memperkirakan pendaratan berdasarkan posisi, kecepatan dan gravitasi. Penanda ini tidak mengubah fisika.
+- Peringatan emas menandai waktu untuk menghindar. Panah dan cincin membedakan letusan yang segera meledak. Angka kerusakan disusun terpisah dari peringatan dan kombo. Hasil dan rekor per mode menampilkan perseratus detik.
+- `?webgl` dipertahankan saat masuk Jejak Fajar dari menu dan saat kembali dari viewer. HTML mandiri tidak memuat kedua tautan tersebut. Profil klasik tetap terpisah.
+
+### Menyiapkan checkout
 
 ```sh
 git clone --single-branch --branch game/silvershard-taman-langit https://github.com/theaamanager-tech/forzaweb.git
@@ -13,14 +17,33 @@ cd forzaweb
 npm ci
 npm run build
 npm test
+npm run portable
 node source/serve.mjs 4187
 ```
 
-- Node.js 22.18+. Buka `http://127.0.0.1:4187/`. Bundle `source/play/game.js` sudah disertakan, jadi untuk bermain cukup jalankan server. `npm run portable` menghasilkan `dist/taman-langit.html` mandiri. Keluaran `dist/` dan rekaman QA tidak masuk Git.
-- `source/index.html` sekarang memuat Taman Langit. `source/langit/main.ts` menghubungkan HUD, keyboard/multisentuh, audio, jeda, ulang dan hasil ke `dungeon.ts` serta `view.ts`. Edit sumber, bukan bundle. Jejak Fajar tetap di `/jejak-fajar.html` dengan profil lama.
-- `source/assets/arka-langit.glb`: 80 tulang, 42 klip termasuk `AirSlash2`, `AirSlash3`, `Bloom`, `Solstice`, `Starfall`. Master di `source/art/garden/Arka.blend`. Ekspor ulang **hanya bila perlu**: `blender -b --factory-startup --python-exit-code 2 --python source/art/fajar/build.py -- --langit` (Blender 5.3). Periksa di `/inspect.html`.
-- Sebelum mengganti halaman utama, playthrough Chrome WebGL 2 dan WebGPU lulus dari menu sampai kemenangan dan kekalahan boss. 29 tes Node lulus. Jejak Fajar dan viewer sudah dicek di kedua renderer. HTML mandiri diuji tanpa jaringan. Ini bukan pengukuran FPS GPU fisik atau uji ponsel fisik.
-- **Lanjutkan di sini:** ulangi matriks Chrome dari checkout bersih; pengulangan terakhir uji sentuh dihentikan saat pindah workspace. Di terminal kedua, dengan Python, Playwright dan Google Chrome terpasang, jalankan `python scripts/playtest.py --renderer both`, lalu ulangi dengan `--touch` dan `--portrait`. `--output <direktori-di-luar-repo>` menyimpan gambar dan jejak peristiwa. `?uji` hanya untuk mengamati state; pengujian memakai input browser. Buat arsip bila perlu: `git archive --format=zip --prefix=silvershard/ -o ../silvershard.zip HEAD`.
+Gunakan Node.js 22.18+. Buka `http://127.0.0.1:4187/`. Untuk bermain dari checkout atau ZIP sudah cukup menjalankan server: `source/play/game.js` disertakan. Setelah mengedit sumber, bangun ulang bundle dan HTML mandiri. Jangan mengedit bundle secara langsung.
+
+### Uji Chrome
+
+Pasang Google Chrome dan Playwright Python (`python -m pip install playwright` di lingkungan virtual). Dari terminal kedua di akar proyek, jalankan perintah berikut. Hapus `--trial` untuk menguji Petualangan. Jalankan satu per satu karena kedua jalur grafis menggunakan CPU saat memakai SwiftShader.
+
+```sh
+python scripts/playtest.py --software --paced --trial --renderer both --output ../qa
+python scripts/playtest.py --software --paced --trial --renderer both --touch --output ../qa
+python scripts/playtest.py --software --paced --trial --renderer both --portrait --output ../qa
+python scripts/playtest.py --software --paced --trial --renderer both --offline dist/taman-langit.html --output ../qa
+```
+
+- `?uji` mengekspos pengamatan sesi dan peristiwa. Tombol keyboard atau sentuh dikirim melalui browser. `--paced` memajukan jam Chrome 60 ms per langkah agar renderer lambat tidak melewati jendela input. Simulasi tetap 120 Hz; ini bukan pengukuran FPS.
+- Ujian Senja harus menang atas tiga penjaga, memakai Tukik Ombak, membalas serudukan dan terkaman serta melewati lima letusan Amukan Surya. Skrip juga keluar dari tayangan lebih awal, lalu memutar ulang sampai akhir dan membandingkan keadaan serta peristiwa dengan sesi asli.
+- `--offline` mematikan jaringan **sebelum** navigasi `file://`, memeriksa lisensi dan menolak upaya HTTP(S) atau WebSocket. Tidak perlu server untuk perintah ini. Gambar dan `run.json` masuk ke direktori terpisah per kombinasi.
+- Klasik: uji `/?webgl` → **Jejak Fajar**, lalu ulangi dari `/` tanpa parameter. Periksa duel, kota, misi, inventaris, keberangkatan dan profil setelah kembali. Di viewer coba `/inspect.html?clip=Solstice&webgl` dan `/inspect.html?clip=Solstice`. Ubah klip, tampilkan tulang dan wireframe, jeda, putar lalu kembali ke arena. Untuk model lain tambahkan `&asset=arka-fajar`, `arka`, `mistfang`, `cinderhorn` atau `beast`.
+
+### Peta sumber
+
+- `source/index.html` dan `source/langit/main.ts` menghubungkan input, audio, HUD dan dialog. `session.ts` merekam input per tick; `dungeon.ts` dan `moves.ts` memuat aturan tempur. `view.ts`, `motion.ts`, `trails.ts` dan `source/src/effects.js` mengatur kamera, pose dan efek. Berkas efek juga dipakai Jejak Fajar.
+- `source/assets/arka-langit.glb`: 80 tulang, 42 klip termasuk `AirSlash2`, `AirSlash3`, `Bloom`, `Solstice`, `Starfall`. Master di `source/art/garden/Arka.blend`. Ekspor ulang **hanya bila perlu, di salinan kerja**, dengan Blender 5.3: `blender -b --factory-startup --python-exit-code 2 --python source/art/fajar/build.py -- --langit`.
+- Buat ZIP dari commit yang sudah diuji: `git archive --format=zip --prefix=silvershard/ -o ../silvershard.zip HEAD`. Master Blender, GLB, aset, lisensi dan bundle harus ikut. `dist/`, video dan log QA dibagikan terpisah, bukan bagian dari ZIP sumber.
 
 ---
 

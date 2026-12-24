@@ -25,6 +25,8 @@ try {
   }
 } catch {}
 document.body.classList.toggle('touch', touch)
+const classic = document.querySelector<HTMLAnchorElement>('#classic')
+if (classic && query.has('webgl')) classic.search = '?webgl'
 el('retry').querySelector('button')!.onclick = () => location.reload()
 
 function loading(percent: number) {

@@ -66,9 +66,8 @@ function echoes(scene: BABYLON.Scene, arka: Model) {
     }
     snap.mesh.updateVerticesData('position', snap.xyz)
   }
-  return (game: Dungeon, dt: number) => {
+  function update(game: Dungeon, dt: number) {
     const p = game.hero
-    if (game.clock < last) last = -Infinity
     const lunging = p.action?.id === 'dash' && p.phase < .31 ||
       p.action?.id === 'riposte' && p.phase > .6 && p.phase < 1.18
     if (dt && (p.evade > .042 || lunging) && game.clock - last >= .067) {
@@ -76,11 +75,19 @@ function echoes(scene: BABYLON.Scene, arka: Model) {
       last = game.clock
     }
     for (const s of snapshots) {
-      s.age = game.clock ? s.age + dt : 1
+      s.age += dt
       s.mesh.isVisible = s.age < .227
-      s.mat.alpha = .28 * Math.max(0, 1 - s.age / .227)
+      s.mat.alpha = .24 * Math.max(0, 1 - s.age / .227) ** 1.4
     }
   }
+  function clear() {
+    last = -Infinity
+    for (const s of snapshots) {
+      s.age = 1
+      s.mesh.isVisible = false
+    }
+  }
+  return { update, clear }
 }
 
 export function bladeEffects(scene: BABYLON.Scene, arka: Model) {
@@ -104,7 +111,7 @@ export function bladeEffects(scene: BABYLON.Scene, arka: Model) {
   let last = -1
 
   function update(game: Dungeon, dt: number) {
-    afterimage(game, dt)
+    afterimage.update(game, dt)
     const { action, phase, serial } = game.hero
     if (last !== serial || !game.clock) history.length = 0
     last = serial
@@ -127,13 +134,14 @@ export function bladeEffects(scene: BABYLON.Scene, arka: Model) {
       }
       history.push({ hand, blade, at: game.clock })
     }
-    while (history.length > size || history[0]?.at < game.clock - .148) history.shift()
+    const lifetime = id === 'riposte' ? .092 : .148
+    while (history.length > size || history[0]?.at < game.clock - lifetime) history.shift()
     mesh.isVisible = history.length >= 2
     if (!mesh.isVisible) return
     const warm = id === 'solstice' || id === 'ultimate' || id === 'riposte'
     for (let i = 0; i < history.length; i++) {
       const { hand, blade, at } = history[i]
-      const alpha = (1 - (game.clock - at) / .148) ** 2
+      const alpha = (1 - (game.clock - at) / lifetime) ** 2
       for (let j = 0; j < 3; j++) {
         const index = i * 3 + j
         blade.scaleToRef(j === 0 ? .28 : j === 1 ? .93 : 1.02, lerp)
@@ -158,5 +166,10 @@ export function bladeEffects(scene: BABYLON.Scene, arka: Model) {
     const u = base.x + t * dx, v = base.y + t * dy
     return Math.hypot(x - u, y - v) < .82 ? { x: u, y: v } : { x, y }
   }
-  return { update, contact }
+  function clear() {
+    afterimage.clear()
+    history.length = 0
+    mesh.isVisible = false
+  }
+  return { update, contact, clear }
 }

@@ -22,6 +22,7 @@ const B=BABYLON,el=id=>document.getElementById(id)
 async function init(){
 const {scene,engine,canvas,api}=await boot(el('viewer'))
 const q=new URLSearchParams(location.search)
+if(q.has('webgl'))document.querySelector('aside a').search='?webgl'
 scene.clearColor=new B.Color4(.52,.65,.75,1)
 const cam=new B.ArcRotateCamera('Orbit',1.18,1.46,3.18,new B.Vector3(0,1.03,.1),scene)
 cam.minZ=.02;cam.maxZ=100;cam.lowerRadiusLimit=.33;cam.upperRadiusLimit=10;cam.wheelDeltaPercentage=.075

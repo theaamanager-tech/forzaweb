@@ -54,9 +54,19 @@ class Run:
         self.page.on('console', lambda m: self.errors.append(m.text) if m.type == 'error' else None)
         self.page.on('response', lambda r: self.errors.append(f'{r.status}: {r.url}') if r.status >= 400 else None)
         self.page.on('requestfailed', lambda r: self.errors.append(f'{r.failure}: {r.url[:200]}'))
+        offline = url.startswith('file:')
+        if offline:
+            self.page.context.set_offline(True)
+            self.cdp.send('Network.overrideNetworkState', {'offline': True, 'latency': 0, 'downloadThroughput': -1, 'uploadThroughput': -1})
+            self.page.on('request', lambda r: self.errors.append(f'Network request: {r.url[:200]}')
+                         if r.url.startswith(('http:', 'https:')) else None)
+            self.page.on('websocket', lambda ws: self.errors.append(f'WebSocket: {ws.url[:200]}'))
         self.page.goto(url + '?uji' + ('&webgl' if api=='WebGL 2' else ''))
         self.page.wait_for_selector('#start:visible, #retry:visible',timeout=90000)
         assert self.page.locator('#start').is_visible(), self.page.locator('#status').text_content()
+        if offline:
+            assert self.page.evaluate("""!navigator.onLine && location.protocol==='file:' &&
+                !document.querySelector('#classic') && document.querySelector('#licenses').content.textContent.includes('Apache License')""")
         renderer = self.page.locator('canvas').get_attribute('data-renderer')
         assert renderer == api, f'Expected {api}, got {renderer}'
         assert self.page.evaluate('new Set(Array.from(document.querySelectorAll("[id]"), el => el.id)).size === document.querySelectorAll("[id]").length')
@@ -424,7 +434,9 @@ class Run:
 
 if __name__ == '__main__':
     args = argparse.ArgumentParser()
-    args.add_argument('--url', default='http://127.0.0.1:4187/')
+    source = args.add_mutually_exclusive_group()
+    source.add_argument('--url', default='http://127.0.0.1:4187/')
+    source.add_argument('--offline', type=Path, metavar='HTML', help='Open a standalone HTML file with networking disabled')
     args.add_argument('--renderer', choices=['webgl','webgpu','both'], default='both')
     args.add_argument('--touch', action='store_true')
     args.add_argument('--portrait', action='store_true')
@@ -434,6 +446,8 @@ if __name__ == '__main__':
     args.add_argument('--output', type=Path)
     args.add_argument('--width', type=int, default=1280)
     cfg = args.parse_args()
+    if cfg.offline:
+        cfg.url = cfg.offline.resolve(strict=True).as_uri()
     flags = ['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-gl=angle',
              '--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan'] if cfg.software else []
     with sync_playwright() as p:
@@ -443,6 +457,8 @@ if __name__ == '__main__':
             if cfg.renderer not in [backend,'both']: continue
             variant = '-portrait' if cfg.portrait else '-touch' if cfg.touch else ''
             if cfg.trial: variant += '-trial'
+            if cfg.offline: variant += '-offline'
             dest = cfg.output/(backend+variant) if cfg.output else None
             Run(chrome, cfg.url, name, cfg.touch or cfg.portrait, dest, cfg.width, cfg.portrait, cfg.paced).verify(cfg.trial)
+            if cfg.offline: print('  file:// offline, licenses included, no network requests: OK', flush=True)
         chrome.close()

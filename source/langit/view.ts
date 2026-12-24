@@ -31,9 +31,10 @@ class Lens {
   private age = 0
   private first = true
   private focus = new B.Vector3()
+  private drift = 0
 
   hit(cue: Cue) {
-    this.kick = cue.skill === 'ultimate' ? .142 : cue.amount >= 1100 || cue.skill === 'beast' ? .082 : .034
+    this.kick = cue.skill === 'ultimate' ? .117 : cue.amount >= 1100 || cue.skill === 'beast' ? .064 : .024
     this.dir = cue.dir
     this.age = 0
   }
@@ -52,11 +53,13 @@ class Lens {
 
   track(camera: BABYLON.FreeCamera, game: Dungeon, dt: number, motion: boolean, aspect: number, lift: number) {
     const p = game.hero, f = game.enemy
-    const boss = f.boss, gap = f.x - p.x
+    const incoming = game.trial && game.room === 0 && f.dead ? smooth((f.phase - .72) / .54) : 0
+    const foe = f.x + (game.beetleSpawn - f.x) * incoming
+    const boss = f.boss, gap = foe - p.x
     const facing = f.dead ? 1 : clamp(gap * .55, -1, 1)
     const bridge = game.room === 1 ? smooth((p.x - 7) / 6) * smooth((30 - p.x) / 5) : 0
     const skill = p.action?.id
-    const air = Math.max(0, p.y - bridge * 1.92, f.y * .72)
+    const air = Math.max(0, p.y - bridge * 1.92, f.dead ? 0 : f.y * .72)
     const charge = skill === 'ultimate' && motion ? Math.sin(Math.min(1, p.phase / .9) * Math.PI) : 0
     const impact = skill === 'ultimate' && motion ? Math.sin(smooth((p.phase - .72) / .88) * Math.PI) : 0
     const counter = skill === 'riposte' && motion ? Math.sin(smooth(p.phase / 1.28) * Math.PI) : 0
@@ -64,14 +67,22 @@ class Lens {
     const distance = Math.abs(gap)
     const separation = smooth((distance - 2.2) / 4.8)
     const finish = game.over ? smooth((f.dead ? f.phase : p.phase) / 1.48) : 0
+    const spreading = f.style === 'eruption' && f.attack > .5
+    const edge = game.lastMark ?? (spreading ? foe + (game.eruptionEnd - foe) * smooth((1.12 - f.attack) / .47) : foe)
+    const left = Math.min(p.x, foe), right = Math.max(p.x, foe)
+    const lo = Math.min(left, edge), hi = Math.max(right, edge)
+    const bias = clamp((edge - clamp(edge, left, right)) * .26, -1.28, 1.28)
+    const fight = (lo + hi) / 2 - bias - p.x + p.speed * .035
+    const travel = game.room === 1 ? smooth((f.phase - .16) / .68) : 0
+    this.drift += (p.speed / 4.4 - this.drift) * (1 - Math.exp(-dt * 5))
     const lead = game.over ? clamp(gap * .43, -2.5, 2.5) * (1 - finish) :
-      game.room === 1 ? .96 + 1.18 * p.speed / 4.4 :
-      clamp(gap * .476, -3.54, 3.54) + p.speed * .055
+      fight * (1 - travel) + (.92 + 1.32 * this.drift) * travel
     const tx = clamp(p.x + lead, -3.34, 44.2)
     const base = game.room === 1 ? 6.27 : (game.furious ? 6.22 : boss ? 5.98 : f.beetle ? 5.61 : 5.35) + separation * 1.02
     const h = base + bridge * .38 + air * .74 + spell - .82 * charge - .56 * counter +
       impact * 1.32 - finish * (motion ? 1.21 : 0)
-    const w = game.room === 1 ? 8.92 : Math.min(distance, 8.5) + (boss ? 5.55 : 4.95)
+    const w = game.room === 1 ? 8.92 + 2.52 * smooth((p.x - 25) / 3.5) :
+      (hi - lo) * (1 - finish) + Math.abs(bias) * .72 + (boss ? 5.28 : 4.85)
     const ty = base * .25 + air * .63 + bridge * 1.54 + spell * .37 + impact * .12 -
       lift * (1 - smooth(air * .62)) - finish * .25
     if (this.first) {
@@ -81,20 +92,21 @@ class Lens {
       this.width = w
       this.first = false
     }
-    const tracking = 1 - Math.exp(-dt * (game.room === 1 ? 6.4 : 8.8))
+    const tracking = 1 - Math.exp(-dt * (game.room === 1 ? 6.4 : 8))
     this.x += (tx - this.x) * tracking
-    this.x = clamp(this.x, p.x - 3.62, p.x + 3.62)
+    const reach = Math.max(3.62, this.width * .5 - 1.9)
+    this.x = clamp(this.x, p.x - reach, p.x + reach)
     this.y += (ty - this.y) * (1 - Math.exp(-dt * (bridge ? 5.2 : 8.7)))
     this.height += (h - this.height) * (1 - Math.exp(-dt * (impact ? 13 : 7)))
-    this.width += (w - this.width) * (1 - Math.exp(-dt * 7))
+    this.width += (w - this.width) * (1 - Math.exp(-dt * (w > this.width ? 8 : 4.8)))
     const slope = (lane(this.x + .22) - lane(this.x - .22)) / .44
     const angle = slope * .52 - .039 * facing + (charge * .15 - counter * .11) * facing + (motion ? .13 * finish : 0)
     this.angle += (angle - this.angle) * (1 - Math.exp(-dt * 4.5))
-    const kick = motion ? this.kick * Math.exp(-this.age * 16) : 0
-    const x = this.x + this.dir * Math.cos(this.age * 58) * kick
-    const y = this.y + Math.sin(this.age * 47) * kick * .67
+    const kick = motion ? this.kick * Math.exp(-this.age * 14) : 0
+    const x = this.x + this.dir * Math.cos(this.age * 44) * kick
+    const y = this.y + Math.sin(this.age * 37) * kick * .52
     const z = lane(this.x)
-    const height = Math.max(this.height - kick * 1.25, this.width / aspect)
+    const height = Math.max(this.height - kick * .8, this.width / aspect)
     const d = Math.max(this.height * 1.57, height * .84)
     camera.fov = 2 * Math.atan(height / (2 * d))
     camera.position.set(x - Math.sin(this.angle) * d, y + d * .118, z + Math.cos(this.angle) * d)
@@ -150,7 +162,7 @@ export async function createView(element: HTMLCanvasElement, settings: Options, 
     viewport.width = Math.max(1, canvas.clientWidth)
     viewport.height = Math.max(1, canvas.clientHeight)
     aspect = viewport.width / viewport.height
-    lift = document.body.classList.contains('touch') && innerWidth > innerHeight * 1.17 ? .91 : 0
+    lift = document.body.classList.contains('touch') && innerWidth > innerHeight * 1.17 ? .94 : 0
     const limit = { low: Math.min(1080, 540 / Math.min(aspect, 1)), high: 1440, ultra: 2160 }[settings.quality]
     const scale = settings.quality !== 'low' && !software ? Math.max(1.16, devicePixelRatio) : devicePixelRatio
     const auto = Math.min(limit, software ? 720 / Math.min(aspect, 1) : Infinity, canvas.clientHeight * scale)
@@ -180,7 +192,7 @@ export async function createView(element: HTMLCanvasElement, settings: Options, 
     dusk += ((game.trial ? 1 : smooth((lens.x - 17) / 14)) - dusk) * (1 - Math.exp(-dt * 4))
     motion.draw(game, advanced, title, aspect <= 1.17)
     const energy = p.immune ? .46 : p.riposte ? .34 + .12 * Math.cos(time * 17) : p.action ? .15 : 0
-    hero.tint(energy, p.hit / .19, dusk, p.floor)
+    hero.tint(energy, p.hit / .27, dusk, p.floor)
     const visible = !title && game.enemyVisible
     const foe = guardians[f.kind]
     for (const model of Object.values(guardians)) model.root.setEnabled(visible && model === foe)
@@ -193,7 +205,7 @@ export async function createView(element: HTMLCanvasElement, settings: Options, 
       foe.root.rotation.y = foeTurn
       foe.root.scaling.setAll(size)
       const aura = game.furious && !f.dead ? .2 + .072 * Math.sin(time * 7) : 0
-      foe.tint(f.attack > .5 ? .26 + .48 * f.phase / f.windup : aura, f.hit / .19, dusk, 0)
+      foe.tint(f.attack > .5 ? .26 + .48 * f.phase / f.windup : aura, f.hit / .245, dusk, 0)
     }
     const veil = p.action?.id === 'ultimate' ? .7 * (1 - smooth((p.phase - .89) / .49)) :
       p.action?.id === 'starfall' ? .34 : p.action?.id === 'riposte' ? .27 : game.furious && !game.over ? .105 : 0
@@ -226,7 +238,7 @@ export async function createView(element: HTMLCanvasElement, settings: Options, 
     darkness = 0
     wolf.pose(game.enemy, .1)
     effects.clear()
-    trails.update(game, 0)
+    trails.clear()
     cues.length = 0
   }
   async function prepare(game: Dungeon) {

@@ -70,9 +70,11 @@ export function animateArka(model: Model) {
     const p = game.hero, f = game.enemy
     const [clip, seconds, loop] = poseOf(p)
     const reset = serial < 0
+    if (!dt && !title && serial === p.serial && label === clip) return
     const moving = clip === 'Run' || clip === 'Walk'
     const passing = p.action?.id === 'dash' || clip === 'Dash' || clip === 'AirDash'
-    const depth = passing ? Math.sin(Math.PI * clamp(p.phase / (p.action ? .36 : .30), 0, 1)) * .76 : 0
+    const depth = passing ? Math.sin(Math.PI * clamp(p.phase / (p.action ? .36 : .30), 0, 1)) * .76 :
+      clip === 'Finisher' ? .92 * smooth((p.phase - .55) / .5) * smooth((1.72 - p.phase) / .49) : 0
     const yaw = title ? game.trial ? portrait ? -.84 : .54 : -.59 : p.face * (clip === 'Run' ? 1.36 :
       clip === 'Walk' ? 1.27 : clip === 'Victory' ? .57 : 1.13)
     if (reset) {
@@ -96,7 +98,8 @@ export function animateArka(model: Model) {
 
     if (serial !== p.serial || label !== clip) {
       fade = reset ? 0 : title ? .32 : p.hit > 0 ? .044 : p.action ? .068 : clip === 'Land' ? .059 :
-        clip === 'Run' && label === 'Accelerate' ? .031 : moving ? .115 : .108
+        clip === 'Run' && label === 'Accelerate' ? .031 : clip === 'Turn' || clip === 'Stop' ? .067 :
+        moving ? .115 : .108
       blend = 0
       for (const bone of joints) {
         bone.from.copyFrom(bone.last)
@@ -126,21 +129,22 @@ export function animateArka(model: Model) {
         bone.last.copyFrom(bone.q)
       }
     }
-    const vx = dt ? clamp((p.x - lastX) / dt, -13, 13) : 0
+    const vx = dt && Math.abs(p.x - lastX) < 1.7 ? clamp((p.x - lastX) / dt, -13, 13) : 0
     const stream = speed.advance(vx, 18, dt) * p.face
     const lift = air.advance(p.grounded ? 0 : clamp(p.vy, -9, 8), 16, dt)
     const bank = pivot.advance(dt ? clamp((angle - oldAngle) / dt, -16, 16) : 0, 20, dt)
     const t = title ? p.phase : game.clock
     const breath = Math.sin(t * 3.16) + .4 * Math.sin(t * 4.43 + .56)
     const rest = title || clip === 'Idle'
+    const settle = clip === 'Land' ? p.landing * Math.sin(Math.PI * smooth(p.phase / .19)) : 0
     const gaze = !title && !p.dead && !f.dead && !p.action && (f.x-p.x)*p.face > 0 ?
       clamp((f.y - p.y + (f.boss ? .45 : -.5)) / (1 + Math.abs(f.x - p.x)), -.4, .4) : 0
     aim = follow(aim, gaze, 10, dt)
-    tilt('Spine', 0, bank * .004, rest ? .012 * breath : moving ? (vx * p.face - stream) * .016 : 0)
+    tilt('Spine', 0, bank * .004, rest ? .012 * breath : moving ? (vx * p.face - stream) * .016 : .046 * settle)
     tilt('Head', -.007 * bank + (title ? -.21 * angle : 0), rest ? .015 * breath : 0, -.41 * aim)
     for (let i = 1; i <= 3; i++) {
       const wind = Math.sin(t * 5.63 - i * 1.1) + .51 * Math.sin(t * 8.4 - i * .67)
-      tilt('Scarf.' + i, .017 * wind, .007 * bank + .025 * wind, .012 * lift - .009 * stream + .043 * wind)
+      tilt('Scarf.' + i, .017 * wind, .007 * bank + .025 * wind, .012 * lift - .009 * stream + .043 * wind + .033 * i * settle)
     }
     for (const side of ['.L', '.R']) {
       tilt('Stream' + side, 0, .008 * bank, -.016 * stream + .009 * lift)
