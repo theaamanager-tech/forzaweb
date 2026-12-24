@@ -1,6 +1,9 @@
 import {workshop} from './workshop.js'
+import {buildGarden} from './garden.js'
 
 export const chapters={
+  garden:{name:'Taman Langit',seed:6820481,sky:0x89dbf8,fog:0xb6e6ff,density:.019,band:0,
+    gold:0xf6c057,gem:0x45fffb,ink:0x193050,stone:0xdcc6a8,motes:[0xffed88,0x9cfff4,0xffffff],petals:[0xff829e,0xffccbf,0xffedf6,0xffa8b2]},
   city:{name:'Kota Lazuardi',seed:20261224,sky:0x8edffa,fog:0xffedcd,density:.018,band:0,
     gold:0xeeb955,gem:0x3eefe5,ink:0x132f50,stone:0xd6c5a8,motes:[0xffe2a0,0xeeffff],petals:[0xf78f93,0xffcfb9,0xffb9ba]},
   hollow:{name:'Telaga Embun',seed:701383,sky:0x413263,fog:0x57489c,density:.028,band:2,
@@ -263,6 +266,7 @@ function summit(w){
 }
 
 export function buildChapter(id,tools){
+  if(id==='garden')return buildGarden(tools,chapters[id])
   const w=workshop(id,chapters[id],tools)
   sky(w)
   floor(w)

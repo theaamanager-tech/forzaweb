@@ -95,3 +95,35 @@ blender -b --factory-startup --python-exit-code 2 --python collaborators/sun-for
 2. **Performa dan rasa bermain.** Profilkan lonjakan kombo dan saat `setZone` membangun panggung. Uji keseimbangan Sulit/Tantangan, kamera di layar kecil, sentuhan perangkat fisik dan volume. Pertahankan reset cache material outline WebGL, satu pipeline postprocess, serta pasangan `beginFrame()/endFrame()` untuk frame awal WebGPU. Jangan mengganti render 3D dengan gambar 2D.
 3. **Pekerjaan belum tersedia.** Sayap Lazu belum memiliki aset siap pakai. Login/party/server daring belum berjalan; `server/package.json` dan lock hanya metadata dari checkpoint tanpa implementasi. Jangan menjalankan skrip server daring atau menganggapnya dependensi game. Buat fitur daring sebagai tahap terpisah.
 4. Sebelum serah terima berikutnya, jalankan tes, uji kedua mode dan profil sekali lagi dari ekstraksi bersih. Perbarui versi, panduan dan ZIP satu folder `silvershard/`; sisihkan berkas karakter, rekaman dan hasil QA dari arsip kode.
+
+## Status kerja 0.3.0 — 24 Desember 2026 (belum selesai)
+
+Cabang `game/silvershard-taman-langit` menyimpan pekerjaan lanjutan. `source/index.html` masih
+memuat arena klasik 0.2.0 yang utuh; jalur baru belum dijadikan laman utama dan belum lolos
+quality gate.
+
+Sudah ada tetapi masih prototipe:
+- `source/src/forest-stage/garden.js`: taman langit 3D di atas `createStage`/`effects.js`; telah
+  dirender dalam Chrome WebGL2/WebGPU (software) namun belum dipoles menyeluruh.
+- `source/langit/{route,moves,dungeon,trails,view}.ts`: aturan duel dua lawan, turun/pulih,
+  sambungan serangan, kamera, partikel, jejak pedang, serta entrypoint tampilan. Belum ada `main.ts`
+  (HUD, input, menu, hasil, dan audio belum dirangkai). `npm run build` untuk sementara hanya
+  menjalankan typecheck.
+- `source/langit/sound.ts` adalah salinan draf audio parsial; masih mengimpor `./sound/effects.js`
+  yang belum tersedia, dan dikecualikan dari `tsconfig.json`.
+- `source/art/garden/paint.py` menghasilkan tekstur bunga/shadows orisinal. Model Arka baru
+  (`arka-langit.glb`) belum tersedia: subagen Blender berhenti sebelum menghasilkan file. Tampilan
+  baru memakai `arka-fajar.glb` lama sampai model baru selesai.
+
+Berikutnya, dengan akses alat yang normal:
+1. Selesaikan rig/model `arka-langit` dan klip tambahan `Bloom`, `Solstice`, `Starfall`,
+   `AirSlash2`, `AirSlash3`, atau petakan dulu klip lama sebagai fallback agar seluruh prototipe
+   bisa dijalankan.
+2. Buat `source/langit/main.ts` + HUD/CSS; hubungkan input keyboard/sentuh, level suara, pause,
+   restart, layar hasil; bangun dengan `npm run build`.
+3. Kembalikan `source/index.html` sebagai entrypoint baru HANYA setelah playthrough lengkap
+   (gerak, uji panggung, semua skill, boss menang/kalah, WebGL2 dan WebGPU) lulus.
+4. Beta tanpa GPU fisik: Chrome cloud memakai SwiftShader/llvmpipe. Untuk uji WebGPU headless
+   perlu `--enable-unsafe-webgpu --use-gl=angle --use-angle=swiftshader --use-vulkan=swiftshader
+   --enable-features=Vulkan`; tangkapan layar berhasil saat headed. Jangan mengklaim FPS GPU fisik.
+5. Sebelum rilis, perbarui README, rakit ZIP sumber, dan sajikan lewat preview IPv4.

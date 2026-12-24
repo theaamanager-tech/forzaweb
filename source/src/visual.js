@@ -1,10 +1,10 @@
 const B=window.BABYLON
-export async function boot(canvas){
+export async function boot(canvas,antialias=true){
   const diagnostics=[]
   let engine
   if(!new URLSearchParams(location.search).has('webgl')&&await B.WebGPUEngine.IsSupportedAsync){
     try{
-      engine=new B.WebGPUEngine(canvas,{antialias:true,powerPreference:'high-performance',adaptToDeviceRatio:false,enableAllFeatures:false})
+      engine=new B.WebGPUEngine(canvas,{antialias,powerPreference:'high-performance',adaptToDeviceRatio:false,enableAllFeatures:false})
       await engine.initAsync()
       if(!engine.isWebGPU)throw Error('WebGPU tidak aktif')
     }catch(e){
@@ -17,7 +17,7 @@ export async function boot(canvas){
   }else diagnostics.push('WebGPU tidak tersedia atau WebGL2 dipilih')
   if(!engine){
     try{
-      engine=new B.Engine(canvas,true,{stencil:true,disableWebGL2Support:false,powerPreference:'high-performance',preserveDrawingBuffer:false})
+      engine=new B.Engine(canvas,antialias,{stencil:true,disableWebGL2Support:false,powerPreference:'high-performance',preserveDrawingBuffer:false})
       if(engine.webGLVersion!==2)throw Error('WebGL 2 tidak aktif')
     }catch(e){throw Error([...diagnostics,'WebGL 2: '+String(e)].join('\n'))}
   }
@@ -31,7 +31,7 @@ export async function boot(canvas){
   B.SceneLoader.OnPluginActivatedObservable.add(loader=>{
     if(loader.name==='gltf')loader.animationStartMode=0
   })
-  const gpuName=engine.isWebGPU?[engine.adapterInfo?.vendor,engine.adapterInfo?.architecture].filter(Boolean).join(' '):engine.getGlInfo().renderer
+  const gpuName=engine.isWebGPU?[engine.getInfo().vendor,engine.getInfo().renderer].join(' '):engine.getGlInfo().renderer
   return {engine,scene,camera,canvas,diagnostics,gpuName,api:engine.isWebGPU?'WebGPU':'WebGL 2'}
 }
 export function postprocess(scene,camera){

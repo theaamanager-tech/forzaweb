@@ -12,7 +12,7 @@ const cross = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b
 const fromHex = n => [n>>16,(n>>8)&255,n&255]
 const white = [255,255,255]
 
-export function createStage(B, scene, ultra=true) {
+export function createStage(B, scene, ultra=true, route) {
   let seed = 885247
   const rand = () => {
     seed ^= seed<<13
@@ -87,6 +87,15 @@ export function createStage(B, scene, ultra=true) {
   paint('glow',glow,false,'add')
   paint('air',glow,false,'blend')
   paint('dust',glow,false,'add')
+  if(route){
+    paint('bloom',tex('blossom.webp'),false,'clip',1.06)
+    paint('dusk',tex('skies.webp'),false,'blend')
+    paint('canopy',tex('shade.webp'),false,'blend')
+    materials.canopy.diffuseTexture.hasAlpha=true
+    materials.glow.alpha=.69
+    materials.dusk.alpha=.001
+    materials.dusk.backFaceCulling=false
+  }
 
   let zone='gate'
   const batches = new Map()
@@ -132,15 +141,18 @@ export function createStage(B, scene, ultra=true) {
       v.uvs=new Float32Array(this.uv)
       if (this.lit) v.uvs2=new Float32Array(this.aux)
       v.indices=this.p.length>196605?new Uint32Array(this.i):new Uint16Array(this.i)
-      v.normals=new Float32Array(this.p.length)
-      B.VertexData.ComputeNormals(v.positions,v.indices,v.normals,{useRightHandedSystem:true})
+      if(!route){
+        v.normals=new Float32Array(this.p.length)
+        B.VertexData.ComputeNormals(v.positions,v.indices,v.normals,{useRightHandedSystem:true})
+      }
       v.applyToMesh(mesh,dynamic)
       if (!dynamic) mesh.freezeWorldMatrix()
       return mesh
     }
   }
   function batch(type,x,z) {
-    const id=type+(zone==='gate' && x!==undefined && z>-13 ? ':'+floor(x/7+.5):'')
+    const split=zone==='gate'&&z>-13||zone==='garden'&&z>-32
+    const id=type+(split&&x!==undefined?':'+floor(x/(route?10:7)+.5):'')
     let b=batches.get(id)
     if (!b) {
       b=new Batch(type,id)
@@ -995,10 +1007,12 @@ export function createStage(B, scene, ultra=true) {
     }
   }
 
-  horizon()
-  river()
-  glade()
-  scatter()
+  if(!route){
+    horizon()
+    river()
+    glade()
+    scatter()
+  }
   const original=Array.from(batches.values(),b=>b.finish())
   batches.clear()
 
@@ -1021,7 +1035,7 @@ export function createStage(B, scene, ultra=true) {
     effect(dust,points,fromHex(c))
     effect(dust,points,fromHex(c))
   }
-  for(let i=0;i<29;i++){
+  for(let i=0;i<(route?76:29);i++){
     const x=r(-14.7,14.7),y=r(.2,6.91),z=r(-7.42,1.19),s=r(.022,.083)
     leafSpecs.push([x,y,z,s,r(0,turn),r(.4,1.18)])
     effect(leaves,[[x-s,y,z],[x,y+s,z],[x+s,y,z],[x,y-s,z]],fromHex(pick([0xa6c740,0xe2d369,0xffc754,0x678d34,0x95cc55])))
@@ -1071,9 +1085,9 @@ export function createStage(B, scene, ultra=true) {
       seed=theme.seed
       buildChapter(zone,{
         batch,kinetic,stroke,glowAt,archStone,space,roundstone,sprig,meadow,crown,lichen,sweep,
-        r,pick,flip,mix,times,sat,fromHex
+        r,pick,flip,mix,times,sat,fromHex,route,materials
       })
-      for(const b of batches.values()) scenery.push(b.finish())
+      for(const b of batches.values()) if(b.p.length)scenery.push(b.finish())
       batches.clear()
       for(const motion of motions) {
         const mesh=motion.part.finish()
@@ -1098,9 +1112,16 @@ export function createStage(B, scene, ultra=true) {
     leafMesh.updateVerticesData(B.VertexBuffer.ColorKind,leafC)
     quality(full)
   }
+  if(route)setZone('garden')
   quality(ultra)
   const update=(dt,time,focusX=0)=>{
     flow.vOffset=(time*.61)%1
+    if(route){
+      const dusk=sat((focusX-20)/11)
+      materials.dusk.alpha=.001+.998*dusk
+      scene.fogColor.set(.68+.32*dusk,.87-.09*dusk,.97-.33*dusk)
+      daylight.uOffset=Math.sin(time*.55)*.006
+    }
     for(const {mesh,animate} of motions) animate(mesh,time,focusX)
     dustMesh.position.x=focusX
     leafMesh.position.x=focusX

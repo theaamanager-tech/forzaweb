@@ -72,6 +72,7 @@ export async function actor(scene,asset,hero=false){
     let t=body.phase,clip=body.clip
     if(hero&&clips.Peace){
       if(clip==='Run'&&t<.29)clip='Accelerate'
+      else if(clip==='Run'&&asset==='arka-langit')t-=.29
       if(clip==='Dash'&&!body.grounded)clip='AirDash'
       if(clip==='Dodge'&&body.grounded)clip='Backdash'
       if(clip==='Fall'&&body.vy> -1.85)clip='Apex'

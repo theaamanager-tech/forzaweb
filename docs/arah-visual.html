@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arah visual Silvershard: Taman Langit</title>
+  <style>
+    /* capy:page:start */
+/* Standalone page base stylesheet (inlined by scripts/inline.mjs).
+   Colors resolve from the viewer's theme variables first, then default light/dark tokens via light-dark(). */
+
+:root {
+  color-scheme: light dark;
+
+  --bg: var(--capy-bg, light-dark(#ffffff, #09090a));
+  --panel: var(--capy-panel, light-dark(#f6f6f8, #121213));
+  --card: var(--capy-card, light-dark(#ffffff, #18181a));
+  --card-hover: var(--capy-card-hover, light-dark(#f4f4f6, #1f1f20));
+  --popover: var(--capy-popover, light-dark(#ffffff, #222223));
+  --secondary: var(--capy-secondary, light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.08)));
+  --section: var(--capy-section, light-dark(rgba(0, 0, 0, 0.035), rgba(255, 255, 255, 0.04)));
+  --popover-hover: light-dark(rgba(0, 0, 0, 0.04), rgba(255, 255, 255, 0.065));
+  --input: var(--capy-input, var(--card));
+  --button: var(--capy-button, light-dark(#ffffff, rgba(255, 255, 255, 0.07)));
+  --button-hover: var(--capy-button-hover, light-dark(#f4f4f6, rgba(255, 255, 255, 0.1)));
+  --fill-strong: light-dark(#e1e1e3, #353537);
+  --overlay: light-dark(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.65));
+
+  --text: var(--capy-text, light-dark(#18181b, #ebebec));
+  --muted-1: var(--capy-muted-foreground-1, light-dark(#626268, #a3a3a6));
+  --muted-2: var(--capy-muted-foreground-2, light-dark(#76767c, #8e8e93));
+  --muted-3: var(--capy-muted-foreground-3, light-dark(#a4a4a8, #5d5d60));
+  --icon-muted: var(--capy-icon-muted, light-dark(#8d8d91, #5f5f62));
+
+  --border-1: var(--capy-border-1, light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.09)));
+  --border-2: var(--capy-border-2, light-dark(rgba(0, 0, 0, 0.13), rgba(255, 255, 255, 0.14)));
+  --border-3: var(--capy-border-3, light-dark(rgba(0, 0, 0, 0.19), rgba(255, 255, 255, 0.2)));
+
+  --primary: var(--capy-primary, light-dark(#3b5de8, #456af6));
+  --primary-ink: var(--capy-primary-ink, light-dark(#3550d6, #7699fb));
+  --primary-text: var(--capy-primary-text, #ffffff);
+  --primary-soft: color-mix(in srgb, var(--primary) 10%, transparent);
+  --ring: var(--primary);
+  --destructive: var(--capy-destructive, light-dark(#c7332f, #e5534b));
+  --success: var(--capy-success, light-dark(#1f9d3a, #3fb950));
+  --warning: var(--capy-warning-fg, light-dark(#946900, #e8c547));
+  --warning-fg: var(--warning);
+  --destructive-soft: color-mix(in srgb, var(--destructive) 18%, transparent);
+  --info: var(--capy-info, light-dark(#0b7fe0, #4aa3f5));
+
+  --chart-1: var(--capy-chart-1, var(--primary));
+  --chart-2: var(--capy-chart-2, light-dark(#c9c9cf, #5a5a64));
+  --chart-grid: var(--border-1);
+
+  --sh-plate: 0 1px 2px light-dark(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.3));
+  --sh-card:
+    0 0 0 0.5px light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.07)),
+    0 1px 2px light-dark(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.3));
+  --sh-overlay:
+    0 0 0 0.5px var(--border-2), 0 8px 24px light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.5));
+
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-card: 10px;
+  --radius-panel: 10px;
+
+  --font-sans:
+    Inter, "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial,
+    sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  color: var(--text);
+  background: var(--bg);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  font-weight: 450;
+  font-feature-settings: "cv01", "cv05", "cv08", "ss03";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-weight: 560;
+  text-wrap: balance;
+}
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+a {
+  color: var(--primary-ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+a:hover {
+  text-decoration-color: currentColor;
+}
+strong,
+b {
+  font-weight: 560;
+}
+code,
+kbd,
+pre,
+samp {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+img,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+::selection {
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+}
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+.muted {
+  color: var(--muted-1);
+}
+
+/* Charts drawn by chart.js; sit directly on the page canvas. */
+.chart {
+  padding: 8px 0 4px;
+}
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 18px;
+}
+.chart-head h3 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+.chart-head p {
+  font-size: 13.5px;
+  color: var(--muted-2);
+}
+.chart .plot {
+  font-size: 12px;
+}
+.chart svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.chart .grid {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+.chart .zero {
+  stroke: var(--border-2);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+.chart .axis {
+  fill: var(--muted-2);
+  font-family: var(--font-sans);
+  font-size: 1em;
+  font-variant-numeric: tabular-nums;
+}
+.chart .legend {
+  fill: var(--muted-1);
+  font-family: var(--font-sans);
+  font-size: 1em;
+}
+.chart .bar {
+  fill: var(--chart-2);
+}
+.chart .bar.hot {
+  fill: var(--chart-1);
+}
+.chart .line {
+  fill: none;
+  stroke: var(--chart-1);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.chart .line.muted {
+  stroke: var(--chart-2);
+}
+.chart .area {
+  fill: color-mix(in srgb, var(--chart-1) 10%, transparent);
+}
+.chart .dot {
+  fill: var(--chart-1);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+.chart .label {
+  fill: var(--text);
+  font-family: var(--font-sans);
+  font-size: 1em;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.chart .label.muted {
+  fill: light-dark(#525259, #c4c4ca);
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Capy page stylesheet: documents, reports, dashboards, comparisons. Goes under style.css in the same <style>. */
+
+.page {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 56px 40px 96px;
+}
+.page.wide {
+  max-width: 1200px;
+}
+.prose,
+.doc-head,
+.page > p,
+.page > ul,
+.page > ol,
+section > p,
+section > ul,
+section > ol,
+section > h2,
+section > h3,
+section > .intro {
+  max-width: 680px;
+}
+
+.doc-head {
+  margin: 0 0 48px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--border-1);
+}
+.doc-head:has(+ .contents),
+.doc-head:has(+ .stats),
+.doc-head:has(+ section > .stats:first-child) {
+  margin-bottom: 28px;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.kicker {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--muted-1);
+}
+.title {
+  font-size: 38px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  max-width: 24ch;
+}
+.lede {
+  margin-top: 16px;
+  font-size: 18px;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  color: var(--muted-1);
+}
+.lede strong {
+  color: var(--text);
+  font-weight: 500;
+}
+.byline {
+  margin-top: 18px;
+  font-size: 13.5px;
+  color: var(--muted-2);
+}
+
+section {
+  margin-top: 56px;
+  scroll-margin-top: 28px;
+}
+.doc-head + section,
+.contents + section {
+  margin-top: 0;
+}
+section > h2,
+.h2 {
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.022em;
+}
+section > h2 + *,
+.h2 + * {
+  margin-top: 14px;
+}
+.intro,
+section > .lede {
+  margin-top: 10px;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--muted-1);
+}
+h3 {
+  font-size: 17px;
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+  margin: 32px 0 0;
+  scroll-margin-top: 28px;
+}
+h3 + * {
+  margin-top: 8px;
+}
+section > p + p,
+.prose > p + p,
+section > :is(ul, ol, pre, blockquote) + p {
+  margin-top: 16px;
+}
+section ul,
+section ol,
+.prose ul,
+.prose ol {
+  margin: 16px 0 0;
+  padding-left: 1.3em;
+}
+section li + li,
+.prose li + li {
+  margin-top: 8px;
+}
+li::marker {
+  color: var(--muted-3);
+}
+section > * + .block,
+.block + * {
+  margin-top: 32px;
+}
+.block {
+  margin-top: 32px;
+}
+
+:not(pre) > code {
+  padding: 1px 5px;
+  border-radius: var(--radius-sm);
+  background: var(--secondary);
+  font-size: 0.86em;
+}
+pre {
+  margin: 20px 0 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  border-radius: 8px;
+  border: 1px solid var(--border-1);
+  background: var(--panel);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+pre code {
+  padding: 0;
+  background: none;
+  font-size: inherit;
+}
+blockquote {
+  margin: 24px 0 0;
+  padding: 0 0 0 20px;
+  border-left: 2px solid var(--border-2);
+  color: var(--muted-1);
+  font-size: 17px;
+}
+hr {
+  margin: 44px 0;
+  border: 0;
+  border-top: 1px solid var(--border-1);
+}
+
+.contents {
+  max-width: 680px;
+  margin: 0 0 48px;
+  padding: 4px 0;
+  border-top: 1px solid var(--border-1);
+  border-bottom: 1px solid var(--border-1);
+}
+.doc-head + .contents {
+  margin-top: 0;
+}
+.contents ol {
+  list-style: none;
+  margin: 0;
+  padding: 12px 0;
+  columns: 2;
+  column-gap: 48px;
+  counter-reset: c;
+}
+.contents li {
+  break-inside: avoid;
+  counter-increment: c;
+}
+.contents a {
+  display: flex;
+  gap: 14px;
+  padding: 5px 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--muted-1);
+  text-decoration: none;
+}
+.contents a::before {
+  content: counter(c, decimal-leading-zero);
+  flex: none;
+  color: var(--muted-3);
+  font-variant-numeric: tabular-nums;
+}
+.contents a:hover {
+  color: var(--text);
+}
+
+.cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 28px 44px;
+}
+.cols.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cols.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.cols.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.col {
+  min-width: 0;
+}
+.col > h3 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+.col > p {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--muted-1);
+}
+.col > * + * {
+  margin-top: 6px;
+}
+
+.card {
+  padding: 20px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-1);
+  background: var(--panel);
+}
+.card > h3 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+.card > p {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--muted-1);
+}
+.card > * + * {
+  margin-top: 6px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 14px;
+}
+.cards.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.note {
+  max-width: 680px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--muted-1);
+}
+.note > strong:first-child {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text);
+  font-weight: 560;
+}
+.note[data-kind="warning"] > strong:first-child {
+  color: var(--warning);
+}
+.note[data-kind="danger"] > strong:first-child {
+  color: var(--destructive);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 24px 32px;
+  padding: 22px 0;
+  border-top: 1px solid var(--border-1);
+  border-bottom: 1px solid var(--border-1);
+}
+.stat {
+  min-width: 0;
+}
+.stat .label {
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--muted-1);
+}
+.stat .value {
+  margin-top: 8px;
+  font-size: 36px;
+  line-height: 1.05;
+  font-weight: 560;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.stat .value small,
+.stat .value .unit {
+  margin-left: 0;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--muted-1);
+}
+.stat .delta {
+  margin-top: 8px;
+  font-size: 13.5px;
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
+}
+.good,
+.up,
+.compare td.good,
+.compare td.up {
+  color: var(--success);
+}
+.bad,
+.down,
+.compare td.bad,
+.compare td.down {
+  color: var(--destructive);
+}
+
+.table {
+  overflow-x: auto;
+}
+.table.card {
+  padding: 8px 20px 4px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.45;
+}
+th {
+  padding: 12px 16px 10px 0;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted-1);
+  border-bottom: 1px solid var(--border-2);
+  white-space: nowrap;
+}
+td {
+  padding: 13px 16px 13px 0;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border-1);
+}
+tr:last-child td {
+  border-bottom: 0;
+}
+th:last-child,
+td:last-child {
+  padding-right: 0;
+}
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+td .sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--muted-2);
+}
+td.lead {
+  font-weight: 500;
+}
+.caption,
+figcaption {
+  margin-top: 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted-2);
+}
+
+.compare th.pick,
+.compare td.pick {
+  color: var(--text);
+}
+.compare th.pick {
+  color: var(--primary-ink);
+}
+.compare td {
+  color: var(--muted-1);
+}
+.compare td.lead {
+  color: var(--text);
+}
+
+figure {
+  margin: 0;
+}
+.diagram {
+  padding: 8px 0;
+  overflow-x: auto;
+}
+.diagram .node {
+  fill: var(--panel);
+  stroke: var(--border-3);
+  stroke-width: 1;
+}
+.diagram .node.hot {
+  stroke: var(--primary);
+}
+.diagram .node.warn {
+  stroke: var(--warning);
+}
+.diagram .node.danger {
+  stroke: var(--destructive);
+}
+.diagram .edge {
+  fill: none;
+  stroke: var(--muted-3);
+  stroke-width: 1.25;
+}
+.diagram .edge.hot {
+  stroke: var(--primary);
+}
+.diagram .edge.warn {
+  stroke: var(--warning);
+}
+.diagram .edge.danger {
+  stroke: var(--destructive);
+}
+.diagram .arrow {
+  fill: var(--muted-3);
+}
+.diagram .arrow.hot {
+  fill: var(--primary);
+}
+.diagram .arrow.warn {
+  fill: var(--warning);
+}
+.diagram .arrow.danger {
+  fill: var(--destructive);
+}
+.diagram .t {
+  fill: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+}
+.diagram .s {
+  fill: var(--muted-1);
+  font-family: var(--font-sans);
+  font-size: 12px;
+}
+
+.shot img {
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--border-1);
+}
+.shot-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.shot-zoom {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+dialog.lightbox {
+  max-width: min(94vw, 1320px);
+  max-height: 92vh;
+  padding: 12px;
+  border: 1px solid var(--border-2);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: var(--sh-overlay);
+}
+dialog.lightbox::backdrop {
+  background: var(--overlay);
+}
+dialog.lightbox img {
+  max-height: 82vh;
+  width: auto;
+  margin: 0 auto;
+  border-radius: 6px;
+}
+.on-dark {
+  display: none;
+}
+:root[data-theme="dark"] .on-light {
+  display: none;
+}
+:root[data-theme="dark"] .on-dark {
+  display: block;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .on-light {
+    display: none;
+  }
+  :root:not([data-theme]) .on-dark {
+    display: block;
+  }
+}
+
+.tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid var(--border-1);
+  background: var(--section);
+}
+.tabs button {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted-1);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast),
+    background var(--duration-fast);
+}
+.tabs button:hover {
+  color: var(--text);
+}
+.tabs button[aria-selected="true"],
+.tabs button[aria-pressed="true"],
+.tabs button.active {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--sh-plate);
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.timeline li {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 4px 24px;
+  padding: 16px 0;
+  border-top: 1px solid var(--border-1);
+}
+.timeline li:last-child {
+  border-bottom: 1px solid var(--border-1);
+}
+.timeline .when {
+  font-size: 14px;
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
+}
+.timeline .what {
+  font-weight: 560;
+}
+.timeline .detail {
+  grid-column: 2;
+  font-size: 15px;
+  color: var(--muted-1);
+}
+.timeline li[data-state="current"] .when {
+  color: var(--primary-ink);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--muted-1);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  vertical-align: 2px;
+}
+.badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--badge-dot, var(--muted-3));
+}
+.badge[data-color="accent"] {
+  --badge-dot: var(--primary);
+}
+.badge[data-color="success"] {
+  --badge-dot: var(--success);
+}
+.badge[data-color="warning"] {
+  --badge-dot: var(--warning);
+}
+.badge[data-color="danger"] {
+  --badge-dot: var(--destructive);
+}
+
+kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  box-shadow:
+    0 0 0 0.5px var(--border-2),
+    0 1px 0 var(--border-2);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.footnotes {
+  max-width: 680px;
+  margin-top: 56px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--muted-2);
+}
+.page > footer {
+  max-width: 680px;
+  margin-top: 40px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-1);
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--muted-2);
+}
+.footnotes ol {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.footnotes li + li {
+  margin-top: 6px;
+}
+sup {
+  line-height: 0;
+  font-size: 11px;
+}
+sup a {
+  text-decoration: none;
+  padding: 0 1px;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 32px;
+}
+
+@media (max-width: 900px) {
+  .cols.four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .page {
+    padding: 40px 20px 80px;
+  }
+  .doc-head {
+    margin-bottom: 40px;
+  }
+  .title {
+    font-size: 32px;
+    letter-spacing: -0.03em;
+  }
+  .lede {
+    font-size: 17px;
+  }
+  section {
+    margin-top: 48px;
+  }
+  section > h2,
+  .h2 {
+    font-size: 22px;
+  }
+  .contents {
+    display: none;
+  }
+  .split,
+  .shot-pair,
+  .cols.two,
+  .cols.three,
+  .cols.four,
+  .cards.two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 16px;
+    padding: 18px 0;
+  }
+  .stat .value {
+    font-size: 28px;
+  }
+  .card {
+    padding: 16px;
+  }
+  .table.card {
+    padding: 4px 16px;
+  }
+  .timeline li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .timeline .detail {
+    grid-column: 1;
+  }
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+  }
+  html,
+  body {
+    background: #fff;
+  }
+  .page {
+    max-width: none;
+    padding: 0;
+  }
+  .stats,
+  .chart,
+  .diagram,
+  .note,
+  .card,
+  pre {
+    break-inside: avoid;
+  }
+  section > h2,
+  h3 {
+    break-after: avoid;
+  }
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 9pt;
+    color: #555;
+  }
+  @page {
+    margin: 0.75in;
+  }
+}
+/* capy:page:end */
+  </style>
+</head>
+<body>
+<main class="page">
+  <header class="doc-head">
+    <p class="kicker">Lembar referensi visual</p>
+    <h1 class="title">Arah visual Silvershard: Taman Langit</h1>
+    <p class="lede">Satu pendekar, satu jalur melintasi kebun di atas awan. Pada jarak bertarung, target tinggi Arka adalah <strong>sekitar seperempat sampai sepertiga layar</strong>. Wajah, pijakan, ujung pedang, dan ancaman berikutnya harus terbaca dalam satu pandangan.</p>
+    <p class="byline">Studi pra-produksi, 24 Desember 2026</p>
+  </header>
+  <section id="bingkai">
+    <h2>Jalur gerak dan ruang pandang</h2>
+    <p class="intro">Dalam <a href="https://www.youtube.com/watch?v=IMx2yiDCF8w&amp;t=21s" target="_blank" rel="noopener">Sea of Ruins, 00:21–00:32</a>, kamera mengikuti lompatan antarpijakan, bukan titik tengah kedua petarung. Pada <a href="https://en.elsword.gameforge.com/media/screenshots" target="_blank" rel="noopener">Noah Battle 02 dan Lithia Dungeon 9</a> sisi atas jalan terlihat tipis; lapisan di belakangnya menjelaskan ketinggian.</p>
+    <figure class="diagram block">
+      <svg viewBox="0 0 800 314" role="img" aria-label="Sketsa komposisi: kamera mengikuti Arka, dengan ruang untuk melompat dan membaca lawan di depan">
+        <defs>
+          <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#4ea6eb"/><stop offset=".58" stop-color="#cbf2fa"/><stop offset="1" stop-color="#fce6b9"/></linearGradient>
+          <g id="spire"><path fill="#d1edee" d="M-10 48V0H10V48"/><path fill="#5f91c9" d="M0-35 12 1H-12Z"/><path stroke="#6494c8" stroke-width="3" d="M-5 7v16m9-16v16"/></g>
+          <g id="knight" fill="#162747"><path d="M-10-74-18-83-8-81-7-87 6-83 15-75 9-64 2-62 14-51 10-38-6-36-20-27-11-57Z"/><path d="M-4-41-12-5H-5M2-39 15-5H24M-6-54-9-41 10-46" stroke="#162747" stroke-width="9" fill="none"/><path fill="#ee5262" d="M4-63Q-20-63-40-55L-31-51-48-45-22-49Z"/><path fill="#36cce2" stroke="#0a436b" stroke-width="2" d="M9-48 65-23 71-15 12-39 8-32 3-52Z"/></g>
+        </defs>
+        <path fill="url(#sky)" d="M4 4H548V310H4Z"/>
+        <path fill="#fff" opacity=".7" d="M4 110Q34 63 72 95Q107 72 153 109L198 120H4ZM244 91Q290 42 333 77Q360 40 404 73L493 102H244Z"/>
+        <g transform="translate(270 79)"><use href="#spire" transform="translate(-30 27) scale(.7)"/><use href="#spire" transform="scale(1.2)"/><use href="#spire" transform="translate(23 7)"/><use href="#spire" transform="translate(38 20) scale(.65)"/></g>
+        <path fill="#8ab8cb" d="M4 179 76 112 102 163 167 112 219 149 234 118 319 118 287 183 311 179 411 94 456 139 548 99V255H4Z"/>
+        <path stroke="#b4f9fd" stroke-width="9" d="M265 121v83m-9-84v94"/>
+        <path fill="#59899c" d="M4 202Q69 127 133 176L182 204 335 211 402 141 462 164 528 144 548 160V252H4Z"/>
+        <path fill="#ffc6c0" d="M4 65Q12 29 57 39Q86 27 109 67Q136 109 71 115L43 141 4 131ZM452 134Q461 102 493 107Q501 85 548 92V156Z"/>
+        <path fill="#466260" d="M4 207H548V310H4Z"/><path fill="#ffdfac" d="M4 207H548V246H4Z"/><path fill="#85bb69" d="M4 242H548V259L520 258 509 278 501 254 481 268 434 250 287 266 191 254 83 273 12 255 4 261Z"/>
+        <path stroke="#4f6868" d="M4 224H548M120 207 81 246M383 207 404 246" opacity=".6"/>
+        <use href="#knight" transform="translate(179 224)"/>
+        <path fill="#19527a" d="M350 224 356 209 348 191 329 185 345 174 341 159 359 170 364 159 366 177 398 183 433 156 428 185 399 200 407 223 395 223 383 205 369 204 361 224Z"/>
+        <path fill="none" stroke="white" stroke-width="2" stroke-dasharray="5 4" d="M177 131Q242 6 314 136M119 137H104V224H119"/>
+        <path fill="#213958" d="M4 271 53 251 93 274 144 268 187 295 341 278 405 284 495 262 548 270V310H4Z"/>
+        <g stroke="currentColor" opacity=".65" fill="none"><path d="M555 55H584M555 129H584M555 224H584M555 286H584"/></g>
+        <g fill="currentColor" font-size="16" font-weight="600"><text x="596" y="60">Istana dan awan</text><text x="596" y="134">Kebun dan lengkung</text><text x="596" y="229">Garis pijakan</text><text x="596" y="291">Daun terdekat</text></g>
+      </svg>
+      <figcaption>Sketsa komposisi orisinal, bukan tangkapan game. Garis putus-putus memberi ruang untuk lompatan. Angka dan bentuk berikut merupakan sasaran desain Silvershard, bukan pengukuran mesin referensi.</figcaption>
+    </figure>
+    <div class="cols two block">
+      <div class="col"><h3>Kamera</h3><p>Gunakan perspektif dari samping, sedikit menunduk. Sisakan ruang di depan Arka. Jarak melebar untuk pelontar dan jurus besar, lalu pulih perlahan. Di tikungan, lensa berputar mengikuti jalan menuju penjaga.</p></div>
+      <div class="col"><h3>Kedalaman</h3><p>Daun di bibir layar bergerak paling cepat. Jembatan berwarna hangat menunjukkan lantai yang dapat dipijak. Istana dan pulau jauh berkontras rendah. Lihat juga <a href="https://www.youtube.com/watch?v=vHfJmbwwAIQ&amp;t=78s" target="_blank" rel="noopener">Low/High level Gameplay, 01:18–01:42</a>.</p></div>
+    </div>
+  </section>
+  <section id="tokoh">
+    <h2>Siluet Arka dan Orison</h2>
+    <p class="intro">Pada <a href="https://en.elsword.gameforge.com/thegame/characters/elsword" target="_blank" rel="noopener">pratinjau pendekar Gameforge</a>, garis luar senjata, sepatu tebal dan jumbai rambut masih jelas pada ukuran kecil. Untuk Arka, pertahankan identitas Silvershard: rambut tinta beraksen perak, mata pirus, zirah gading, jubah biru malam dan pedang Orison bermata cahaya.</p>
+    <figure class="diagram block">
+      <svg viewBox="0 0 760 82" role="img" aria-label="Palet orisinal: tinta, perak, pirus, gading, emas, merah mawar">
+        <path fill="#182447" d="M5 4H125L111 50H5Z"/><path fill="#b4c8eb" d="M132 4H252L238 50H118Z"/><path fill="#16d6e4" d="M259 4H379L365 50H245Z"/><path fill="#ffebbf" d="M386 4H506L492 50H372Z"/><path fill="#efa844" d="M513 4H633L619 50H499Z"/><path fill="#eb5266" d="M640 4H755V50H626Z"/>
+        <g font-size="15" fill="currentColor" text-anchor="middle"><text x="61" y="73">Tinta</text><text x="185" y="73">Perak</text><text x="312" y="73">Pirus</text><text x="439" y="73">Gading</text><text x="566" y="73">Emas</text><text x="694" y="73">Mawar</text></g>
+      </svg>
+      <figcaption>Palet sasaran dari potret Arka di Silvershard 0.2.0 dengan aksen kain untuk memperjelas arah angin.</figcaption>
+    </figure>
+    <p>Target tubuh 5–6 kepala, tangan bersarung dan sepatu sedikit diperbesar. Mata memakai kilau berlapis, bukan bola reflektif. Uji dari depan, samping, belakang, dan tiga perempat dengan pose yang sama. Saat berbalik, periksa hubungan pegangan pedang dan pergelangan, jumbai dan kerah, serta telapak dan tanah.</p>
+  </section>
+  <section id="tempo">
+    <h2>Setiap tebasan punya arah dan berat</h2>
+    <p class="intro">Contoh <a href="https://store.steampowered.com/app/237310/Elsword/" target="_blank" rel="noopener">gambar pertarungan di Steam</a> memperlihatkan pusat tebasan yang terang, ekor transparan dan percikan pendek. Dalam rangkaian gerak, garis pedang harus tetap dapat diikuti saat angka kerusakan muncul.</p>
+    <figure class="diagram block">
+      <svg viewBox="0 0 770 148" role="img" aria-label="Pose skematis: persiapan, sentuhan bilah, tahan sesaat, ayunan akhir">
+        <g stroke="currentColor" stroke-width="6" stroke-linecap="round" fill="none">
+          <path d="M35 104 61 68 94 76 110 104M61 68 76 40 56 57 40 60M232 104 263 67 294 77 306 104M263 67 285 45 307 65 331 58M431 104 462 67 493 77 505 104M462 67 484 45 506 65 530 58M620 104 660 72 699 75 710 104M660 72 684 46 701 47 690 23"/>
+          <circle cx="84" cy="30" r="10"/><circle cx="296" cy="36" r="10"/><circle cx="495" cy="36" r="10"/><circle cx="698" cy="37" r="10"/>
+        </g>
+        <g stroke="#16b7cb" stroke-width="7"><path d="M40 60 9 81M331 58 383 52M530 58 582 52M690 23 634 8"/></g>
+        <path fill="#16b7cb" opacity=".48" d="M208 97Q353 120 385 56Q330 101 208 97M591 88Q601-5 673 3Q618 16 591 88"/>
+        <path fill="#e9a12a" d="M566 11 574 43 597 32 578 54 589 86 569 64 554 83 562 55 537 39 566 43Z"/>
+        <g font-size="16" font-weight="600" fill="currentColor" text-anchor="middle"><text x="77" y="138">Tumpuan</text><text x="297" y="138">Kontak</text><text x="495" y="138">Hitstop</text><text x="679" y="138">Ayunan akhir</text></g>
+      </svg>
+      <figcaption>Skema gerak Arka. Hanya kontak yang menghentikan simulasi sejenak; saat meleset, bilah meneruskan ayunannya.</figcaption>
+    </figure>
+    <div class="table block"><table>
+      <thead><tr><th>Gerak</th><th>Tumpuan dan siluet</th><th>Tanda visual</th></tr></thead>
+      <tbody>
+        <tr><td class="lead">Lari dan dash</td><td>Bahu mendahului pinggul. Saat melesat tubuh merendah dan senjata tertinggal.</td><td>Bayangan beruntun dan debu di kaki.</td></tr>
+        <tr><td class="lead">Lompat dan jatuh</td><td>Lutut terangkat, tangan terbuka di puncak, lalu kaki menekuk saat mendarat.</td><td>Bayangan tetap di lantai, kain terlambat turun.</td></tr>
+        <tr><td class="lead">Kombo dan berat</td><td>Ayunan berganti arah. Pukulan berat menahan bilah di atas kepala sebelum membelah.</td><td>Pita dari soket ke ujung bilah, kilau di titik sentuh, lalu jendela sambungan.</td></tr>
+        <tr><td class="lead">Pelontar dan udara</td><td>Tebasan naik membawa dua tubuh. Sambungan terakhir memukul turun.</td><td>Jejak vertikal, percikan di udara, gelombang ketika jatuh.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  <section id="jurus">
+    <h2>Jurus bisa dibedakan tanpa membaca nama</h2>
+    <p class="intro">Pada <a href="https://www.youtube.com/watch?v=qy36jnSmYpg&amp;t=29s" target="_blank" rel="noopener">4th Path Trailer, 00:29–00:39</a> pose dan cahaya kuat mendahului ledakan. Untuk Gerhana Fajar, bingkai potret hanya di sisi kosong. Gerak lawan dan tombol tetap terlihat hingga jurus mengenai sasaran.</p>
+    <figure class="diagram block">
+      <svg viewBox="0 0 780 128" role="img" aria-label="Bahasa bentuk jurus: garis, kait, kristal, pusaran, hujan dan gerhana">
+        <path fill="#0badde" d="M4 50 87 25 69 47 123 39 31 76 48 54Z"/>
+        <path fill="#13b69f" d="M140 84Q236 70 198 8L240 29 216 26Q243 85 140 84"/>
+        <path fill="#638fe2" d="M313 85 286 72 265 36 299 50 321 3 335 54 374 31 347 74Z"/><path fill="white" opacity=".6" d="M320 11 320 77 304 51Z"/>
+        <g fill="none" stroke="#e7a123" stroke-width="6"><ellipse cx="453" cy="46" rx="55" ry="17" transform="rotate(-26 453 46)"/><ellipse cx="453" cy="46" rx="43" ry="18" transform="rotate(35 453 46)"/></g>
+        <path fill="#9967e6" d="M561 73 596 5 579 69 561 85ZM586 65 627 6 602 63 582 80ZM534 58 558 8 548 53 531 73Z"/>
+        <circle cx="711" cy="45" r="35" stroke="#ffb336" stroke-width="6" fill="#193461"/><path fill="#39dbea" d="M655 82 714 36 768 7 704 57Z"/>
+        <g font-size="15" fill="currentColor" text-anchor="middle"><text x="65" y="117">1 Kilat Biru</text><text x="193" y="117">2 Taring Langit</text><text x="320" y="117">3 Lotos Es</text><text x="453" y="117">4 Pusaran Surya</text><text x="582" y="117">5 Hujan Bintang</text><text x="712" y="117">R Gerhana Fajar</text></g>
+      </svg>
+      <figcaption>Studi bentuk Silvershard. Bedakan arah serangan, sumber cahaya dan waktu tumbukan, bukan hanya warna tekstur.</figcaption>
+    </figure>
+  </section>
+  <section id="hud">
+    <h2>Informasi menempel di tepi layar</h2>
+    <p class="intro">Bandingkan <a href="https://www.youtube.com/watch?v=56fx7pI1A_s&amp;t=195s" target="_blank" rel="noopener">Heroic Mode, 03:15–03:35</a> dengan <a href="https://www.youtube.com/watch?v=IMx2yiDCF8w&amp;t=180s" target="_blank" rel="noopener">Sea of Ruins, 03:00–03:15</a>. Potret dan dua bar membentuk satu kelompok; bar bos baru muncul saat relevan. Angka kerusakan mengikuti lawan, sedangkan hitungan kombo menetap di tepi.</p>
+    <div class="cols two block">
+      <div class="col"><h3>Di atas</h3><p>Kiri untuk potret, HP dan MP. Tengah untuk bar bos. Kanan untuk nama lokasi dan rute. Serigala biasa cukup memakai label kecil dekat tubuh.</p></div>
+      <div class="col"><h3>Di bawah</h3><p>Ikon jurus memuat tombol dan sisa waktu. Pisahkan serangan biasa dari jurus khusus, lalu beri bingkai berbeda pada Gerhana. Jangan tutupi titik injak atau peringatan serangan.</p></div>
+    </div>
+  </section>
+  <footer>Silvershard, Taman Langit. Referensi eksternal ditautkan untuk studi komposisi dan tempo saja. Semua sketsa di lembar ini orisinal. Aset penerbit tidak dimasukkan ke dalam game.</footer>
+</main>
+</body>
+</html>
