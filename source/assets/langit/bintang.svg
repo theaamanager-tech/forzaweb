@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="sky" cx=".34" cy=".7" r=".74">
+      <stop stop-color="#f4bcff"/><stop offset=".26" stop-color="#a753f5"/><stop offset=".5" stop-color="#4723a3"/><stop offset=".85" stop-color="#1c1647"/><stop offset="1" stop-color="#0f1028"/>
+    </radialGradient>
+    <linearGradient id="trail" x2="0" y2="1">
+      <stop stop-color="#7351f9" stop-opacity="0"/><stop offset=".45" stop-color="#7d90ff"/><stop offset=".78" stop-color="#e4aaff"/><stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <path id="star" d="M0-46 7-10 30 0 7 7 0 32 -8 8 -31 0 -7-9Z"/>
+    <g id="meteor">
+      <path fill="url(#trail)" d="M-20 3 -4-200 0-130 9-204 8-62 18-92 16-5Z"/>
+      <path fill="#dfa5ff" d="M-24-15 -17-144 -19-46ZM19-35 24-136 22-52Z"/>
+      <path fill="white" d="M-5-12 3-139 5-6Z"/>
+      <circle r="24" fill="#808aff" stroke="#c5ebff" stroke-width="2"/>
+      <use href="#star" fill="#ffadf8" transform="scale(1.54)"/>
+      <use href="#star" fill="white" transform="scale(1.19)"/>
+      <use href="#star" fill="#bca9ff" transform="scale(.58)"/>
+      <path fill="white" d="M0-13 5 0 0 10 -6 0Z"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H200V200H0Z"/>
+  <g fill="none" stroke="#a675fb" stroke-width="3">
+    <path d="M1 126Q16 183 194 131 M-20 137Q41 218 209 135"/>
+  </g>
+  <g fill="#c8eeff">
+    <use href="#star" transform="translate(48 28) scale(.3)"/><use href="#star" transform="translate(104 39) scale(.28)"/>
+    <use href="#star" transform="translate(153 153) scale(.42)"/><use href="#star" transform="translate(119 175) scale(.21)"/>
+    <path d="m89 166-42 29 21-25zm39-22 49-27-24 10zM36 125 5 105l11 15z"/>
+  </g>
+  <use href="#meteor" transform="translate(42 89) rotate(40) scale(.48)"/>
+  <use href="#meteor" transform="translate(135 108) rotate(40) scale(.64)"/>
+  <use href="#meteor" transform="translate(65 137) rotate(40) scale(1.12)"/>
+  <path fill="#fffed4" d="m8 181 55-48L161 36 72 140Z"/>
+</svg>

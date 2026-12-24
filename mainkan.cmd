@@ -1,7 +1,7 @@
 @echo off
 cd /d "%~dp0source"
 where node >nul 2>nul || (
-  echo Silvershard perlu Node.js 18 atau lebih baru.
+  echo Silvershard perlu Node.js 22.18 atau lebih baru.
   pause
   exit /b 1
 )

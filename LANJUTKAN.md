@@ -1,4 +1,25 @@
-# Lanjutkan Silvershard · Jejak Fajar
+# Lanjutkan Silvershard · Taman Langit
+
+**Checkpoint 0.3.0 · 24 Desember 2026 · `game/silvershard-taman-langit`.** Lanjutkan dari HEAD cabang ini, bukan ZIP 0.2 atau catatan lama di bawah. Pengembangan dijeda atas permintaan pemilik untuk pindah workspace. [README.md](README.md) adalah panduan bermain yang berlaku.
+
+```sh
+git clone --single-branch --branch game/silvershard-taman-langit https://github.com/theaamanager-tech/forzaweb.git
+cd forzaweb
+npm ci
+npm run build
+npm test
+node source/serve.mjs 4187
+```
+
+- Node.js 22.18+. Buka `http://127.0.0.1:4187/`. Bundle `source/play/game.js` sudah disertakan, jadi untuk bermain cukup jalankan server. `npm run portable` menghasilkan `dist/taman-langit.html` mandiri. Keluaran `dist/` dan rekaman QA tidak masuk Git.
+- `source/index.html` sekarang memuat Taman Langit. `source/langit/main.ts` menghubungkan HUD, keyboard/multisentuh, audio, jeda, ulang dan hasil ke `dungeon.ts` serta `view.ts`. Edit sumber, bukan bundle. Jejak Fajar tetap di `/jejak-fajar.html` dengan profil lama.
+- `source/assets/arka-langit.glb`: 80 tulang, 42 klip termasuk `AirSlash2`, `AirSlash3`, `Bloom`, `Solstice`, `Starfall`. Master di `source/art/garden/Arka.blend`. Ekspor ulang **hanya bila perlu**: `blender -b --factory-startup --python-exit-code 2 --python source/art/fajar/build.py -- --langit` (Blender 5.3). Periksa di `/inspect.html`.
+- Sebelum mengganti halaman utama, playthrough Chrome WebGL 2 dan WebGPU lulus dari menu sampai kemenangan dan kekalahan boss. 29 tes Node lulus. Jejak Fajar dan viewer sudah dicek di kedua renderer. HTML mandiri diuji tanpa jaringan. Ini bukan pengukuran FPS GPU fisik atau uji ponsel fisik.
+- **Lanjutkan di sini:** ulangi matriks Chrome dari checkout bersih; pengulangan terakhir uji sentuh dihentikan saat pindah workspace. Di terminal kedua, dengan Python, Playwright dan Google Chrome terpasang, jalankan `python scripts/playtest.py --renderer both`, lalu ulangi dengan `--touch` dan `--portrait`. `--output <direktori-di-luar-repo>` menyimpan gambar dan jejak peristiwa. `?uji` hanya untuk mengamati state; pengujian memakai input browser. Buat arsip bila perlu: `git archive --format=zip --prefix=silvershard/ -o ../silvershard.zip HEAD`.
+
+---
+
+## Arsip Jejak Fajar 0.2.0 dan rencana awal 0.3.0 (bukan status terkini)
 
 **Titik lanjut: 0.2.0, 24 Desember 2026 WIB.** Gunakan `silvershard.zip` yang disertakan dengan panduan ini. Ini game 3D satu pemain yang sudah bisa dimainkan, bukan kumpulan bahan mentah. Tidak perlu merakit ulang versi 0.1.0, mengunduh checkpoint lama, atau memulai proyek baru.
 

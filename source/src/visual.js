@@ -2,7 +2,8 @@ const B=window.BABYLON
 export async function boot(canvas,antialias=true){
   const diagnostics=[]
   let engine
-  if(!new URLSearchParams(location.search).has('webgl')&&await B.WebGPUEngine.IsSupportedAsync){
+  const webgl=location.href==='about:srcdoc'||new URLSearchParams(location.search).has('webgl')
+  if(!webgl&&await B.WebGPUEngine.IsSupportedAsync){
     try{
       engine=new B.WebGPUEngine(canvas,{antialias,powerPreference:'high-performance',adaptToDeviceRatio:false,enableAllFeatures:false})
       await engine.initAsync()

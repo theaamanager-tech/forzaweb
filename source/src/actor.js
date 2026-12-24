@@ -1,7 +1,8 @@
 import {garment} from './visual.js'
+import {loadModel} from './resources.js'
 const B=window.BABYLON
 export async function actor(scene,asset,hero=false){
-  const loaded=await B.SceneLoader.ImportMeshAsync('', './assets/',asset+'.glb',scene)
+  const loaded=await loadModel(scene,asset)
   const root=new B.TransformNode(asset+' origin',scene)
   loaded.meshes[0].parent=root
   const meshes=loaded.meshes.filter(m=>m.getTotalVertices())

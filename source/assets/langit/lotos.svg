@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="night" cy=".66" r=".7">
+      <stop stop-color="#e6ffff"/><stop offset=".2" stop-color="#59ddff"/><stop offset=".49" stop-color="#245aad"/><stop offset=".77" stop-color="#142350"/><stop offset="1" stop-color="#100e30"/>
+    </radialGradient>
+    <linearGradient id="crystal" x2=".8" y2="1">
+      <stop stop-color="#edffff"/><stop offset=".3" stop-color="#55efff"/><stop offset=".6" stop-color="#147eef"/><stop offset="1" stop-color="#101f89"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="white"/><stop offset=".45" stop-color="#85faff"/><stop offset="1" stop-color="#1581e9"/>
+    </linearGradient>
+    <g id="petal">
+      <path d="M0 0 -23-56 -17-90 0-132 20-87 23-55Z" fill="url(#crystal)" stroke="#e3ffff" stroke-width="2"/>
+      <path d="M0-1 5-66 0-131 -17-89 -20-64Z" fill="url(#edge)"/>
+      <path d="m0-132 3 67 15-20Z" fill="#56a3ef"/>
+      <path d="m0-132-17 48 6-7 10 31 3-20Z" fill="#fcffff"/>
+      <path d="M0-2 -18-70 -6-51 1-70 14-83Z" fill="#0c51c8" opacity=".68"/>
+      <path d="M0-4 2-68 17-87 4-64Z" fill="white"/>
+    </g>
+    <path id="spark" d="M0-15 2-3 10 0 2 2 0 15 -2 3 -10 0 -2-2Z" fill="#ebffff"/>
+  </defs>
+  <path fill="url(#night)" d="M0 0H200V200H0Z"/>
+  <g fill="none" stroke="#72eaff">
+    <ellipse cx="100" cy="153" rx="93" ry="17" stroke-width="2"/>
+    <ellipse cx="100" cy="147" rx="73" ry="15"/>
+    <path d="m11 175 60 2 29 17 24-13L188 169M11 128l88-91 90 88" opacity=".46"/>
+  </g>
+  <g transform="translate(100 156)">
+    <use href="#petal" transform="rotate(-72) scale(.68)"/><use href="#petal" transform="rotate(72) scale(.68)"/>
+    <use href="#petal" transform="rotate(-36) scale(.84)"/><use href="#petal" transform="rotate(36) scale(.84)"/>
+    <use href="#petal"/>
+    <use href="#petal" transform="rotate(-55) scale(.48)"/><use href="#petal" transform="rotate(55) scale(.48)"/>
+    <use href="#petal" transform="scale(.5 .51)"/>
+  </g>
+  <path d="m100 131 6 14 70 4-66 5-10 14-6-14-69-5 68-4Z" fill="#efffff"/>
+  <use href="#spark" x="64" y="47"/><use href="#spark" x="164" y="91"/><use href="#spark" x="104" y="86"/>
+  <use href="#spark" x="133" y="37"/><use href="#spark" x="33" y="101"/>
+  <path fill="#95ffff" d="m80 87-7-23 8 12zm44-14 4-15 3 6zm30 48 19-13-6 11zm-117 4-12-16 12 8zM74 165l-14 23 2-12zm57-3 8 15-1-9z"/>
+</svg>

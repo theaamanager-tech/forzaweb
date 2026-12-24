@@ -3,272 +3,188 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#061c2b">
-  <title>Silvershard · Jejak Fajar</title>
+  <meta name="theme-color" content="#0b1b35">
+  <title>Silvershard · Taman Langit</title>
   <link rel="icon" href="./assets/shard.svg">
   <link rel="preload" href="./vendor/cinzel.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./vendor/jakarta.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./src/arena.css">
-  <link rel="stylesheet" href="./src/journey.css">
+  <link rel="stylesheet" href="./langit/game.css">
   <script defer src="./vendor/babylon.js"></script>
   <script defer src="./vendor/loaders.js"></script>
-  <script type="module" src="./src/main.js"></script>
+  <script type="module" src="./play/game.js"></script>
 </head>
 <body data-mode="loading">
-  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
-    <symbol id="speaker" viewBox="0 0 24 24"><path d="M11 4 5.8 9H2v6h3.8l5.2 5z" fill="currentColor"/><path d="M15 8.6a5 5 0 0 1 0 6.8M18 5.3a9.1 9.1 0 0 1 0 13.4"/></symbol>
-    <symbol id="silent" viewBox="0 0 24 24"><path d="M11 4 5.8 9H2v6h3.8l5.2 5z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
-    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
-    <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
-    <symbol id="gear" viewBox="0 0 24 24"><path d="m14.3 2 .7 2.6 2.1 1.2 2.7-.7 2.2 4-1.9 1.8v2.2l1.9 1.8-2.2 4-2.7-.7-2.1 1.2-.7 2.6H9.7L9 19.4l-2.1-1.2-2.7.7-2.2-4 1.9-1.8v-2.2L2 9.1l2.2-4 2.7.7L9 4.6 9.7 2Z"/><circle cx="12" cy="12" r="3.5"/></symbol>
-    <symbol id="pause" viewBox="0 0 24 24"><path d="M5.5 4h4.4v16H5.5zm8.6 0h4.4v16h-4.4z" fill="currentColor" stroke="none"/></symbol>
-    <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
-    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6v14c-3-1.7-6.3-1.9-10-.6V5q5-2 10 1 5-3 10-1v14.4c-3.7-1.3-7-1.1-10 .6M5 9q2-.6 4 .2M5 12.5q2-.6 4 .2M15 9.2q2-.8 4-.2m-4 3.7q2-.8 4-.2"/></symbol>
-    <symbol id="blades" viewBox="0 0 32 32">
-      <g fill="currentColor" stroke="none"><path d="m1 1 6 1 17 18-3 3L3 7Zm0 28 6-6 2 2-6 6Zm19-14L30 4l1-3-6 1-8 9ZM2 21l3-1 7 7-1 3ZM15 20l-4 4-3-3 4-4ZM29 31l-6-6 2-2 6 6Zm1-10-3-1-7 7 1 3Z"/></g>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="symbols" aria-hidden="true">
+    <symbol id="speaker" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5Z" fill="currentColor"/><path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="silent" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5Z" fill="currentColor"/><path d="m15 9 6 6m0-6-6 6"/></symbol>
+    <symbol id="full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+    <symbol id="small" viewBox="0 0 24 24"><path d="M9 4v5H4m11-5v5h5M4 15h5v5m6 0v-5h5"/></symbol>
+    <symbol id="gear" viewBox="0 0 24 24"><path d="m10 2 4 0 .8 2.5 2.3 1.3 2.5-.6 2.1 3.6-1.8 1.9v2.6l1.8 1.9-2.1 3.6-2.5-.6-2.3 1.3L14 22h-4l-.8-2.5-2.3-1.3-2.5.6-2.1-3.6 1.8-1.9v-2.6L2.3 8.8l2.1-3.6 2.5.6 2.3-1.3Z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zm8 0h4v16h-4z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2.5-10-2v14c4-.5 7 0 10 2 3-2 6-2.5 10-2V4c-4-.5-7 0-10 2Zm0 0v14M5 8l4 1m-4 3 4 1m6-4 4-1"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="dash" viewBox="0 0 24 24"><path d="m5 5 7 7-7 7m8-14 7 7-7 7" stroke-width="3"/></symbol>
+    <symbol id="jump" viewBox="0 0 24 24"><path d="M12 16V3m-7 7 7-7 7 7M6 21h12" stroke-width="2.5"/></symbol>
+    <symbol id="dodge" viewBox="0 0 24 24"><path d="M6 6h9a6 6 0 0 1 0 12h-4M8 11 3 6l5-5M4 15h5m-7 4h4" stroke-width="2.4"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 3 20 12 6 21Z" fill="currentColor"/></symbol>
+    <symbol id="redo" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 .5 6M4 4v6h6"/></symbol>
+    <symbol id="blade" viewBox="0 0 24 24"><path d="m8 13 9-10 5-1-1 5-10 9m-5-5 7 7M3 21l6-6m-7 4 3 3"/></symbol>
+    <symbol id="shine" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="m12 0 3 9 9 3-9 3-3 9-3-9-9-3 9-3Z"/></symbol>
+    <symbol id="sigil" viewBox="0 0 160 120">
+      <g id="pinion" fill="currentColor" stroke="none">
+        <path d="M70 46 54 23 41 20 47 30 4 17 28 39 54 43 37 45 48 55 66 55Z"/>
+        <path d="M67 65 56 61 23 46 41 65 52 64 69 78ZM45 70l15 11 7-2Z"/>
+        <path d="M69 22 43 4 55 20Z"/>
+      </g>
+      <use href="#pinion" transform="translate(160) scale(-1 1)"/>
+      <path d="M80 3 97 49 80 115 63 49Z"/>
+      <path fill="currentColor" stroke="none" d="M80 13 92 49 80 101 68 49Z"/>
+      <path fill="#136792" stroke="none" d="m80 23 9 26-9 40-9-40Z"/>
+      <path fill="#83fbff" stroke="none" d="m80 23 9 26-9 40Z"/>
+      <path fill="#fff" stroke="none" d="M80 22 82 50 80 76 78 50Z"/>
     </symbol>
-    <symbol id="land" viewBox="0 0 32 32"><path d="M2 27h28M6 24V14C6 1 26 1 26 14v10M10 24v-9a6 6 0 0 1 12 0v9M3 20h9m8 0h9M16 1l3 4-3 5-3-5Z"/><path d="m16 14 1.1 3.4 2.9 1-2.9.9L16 23l-1.1-3.7-2.9-.9 2.9-1Z" fill="currentColor" stroke="none"/></symbol>
-    <symbol id="step" viewBox="0 0 24 24"><path d="m5 5 7 7-7 7m8-14 7 7-7 7"/></symbol>
-    <symbol id="arrow" viewBox="0 0 24 24"><path d="m8 4 8 8-8 8" stroke-width="3"/></symbol>
-    <symbol id="jump" viewBox="0 0 24 24"><path d="M12 17V3m-7 7 7-7 7 7M6 21h12" stroke-width="2.5"/></symbol>
-    <symbol id="dodge" viewBox="0 0 24 24"><path d="M10 6h6a6 6 0 0 1 0 12h-3M8 11 3 6l5-5m-6 13h8m-5 4h4"/></symbol>
-    <symbol id="map" viewBox="0 0 24 24"><path d="m2 5 6-2 8 3 6-2v15l-6 2-8-3-6 2zM8 3v15m8-12v15M4.5 13l2-2m4-1 2 1m5-1 2-2m-2 0 2 2"/></symbol>
-    <symbol id="bag" viewBox="0 0 24 24"><path d="M4 20V9a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v11l-2 1H6zM9 4V3a3 2 0 0 1 6 0v1M4 11h16m-10 0v3h4v-3M8 18h8"/></symbol>
-    <symbol id="hammer" viewBox="0 0 24 24"><path d="m4 19 10-10 2 2L6 22 3 21zM10 5l4-3 8 8-3 4zM14 9l-3 3-3-3-5 1 4-4 3-1"/></symbol>
-    <symbol id="crest" viewBox="0 0 24 24"><path d="M12 2 3 5v5q0 7 9 12 9-5 9-12V5zM12 6l3 5-3 5-3-5z"/></symbol>
-    <symbol id="crystal-mark" viewBox="0 0 24 24"><path d="M12 2 5 10l7 12 7-12zM5 10h14m-7-8v20"/></symbol>
-    <symbol id="blade" viewBox="0 0 24 24"><path d="M9 12 18 3l4-1-1 5-9 8M5 10l9 9M9 15l-6 6m-1-2 3 3"/></symbol>
-    <symbol id="star" viewBox="0 0 24 24"><path d="m12 1 2.5 8.5L23 12l-8.5 2.5L12 23l-2.5-8.5L1 12l8.5-2.5z"/></symbol>
-    <symbol id="coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m12 6 4 6-4 6-4-6z"/></symbol>
   </svg>
-
   <main id="game">
-    <canvas id="arena" aria-label="Arena 3D Gerbang Fajar"></canvas>
-    <div class="shade"></div>
-    <div id="title">
-      <h1 aria-label="Silvershard">
-        <svg viewBox="0 0 820 245" role="img" aria-label="Silvershard">
-          <defs>
-            <linearGradient id="steel" x1="0" x2="0" y1="0" y2="1">
-              <stop stop-color="#e0fcff"/><stop offset=".28" stop-color="#fff"/><stop offset=".55" stop-color="#c7f2ff"/><stop offset=".57" stop-color="#74c6e6"/><stop offset=".79" stop-color="#d8faff"/><stop offset="1" stop-color="#fffdf0"/>
-            </linearGradient>
-            <linearGradient id="gilt" x1="0" x2="0" y1="0" y2="1">
-              <stop stop-color="#ffdd9e"/><stop offset=".3" stop-color="#ffffe2"/><stop offset=".6" stop-color="#d7983e"/><stop offset=".84" stop-color="#ffe9a1"/><stop offset="1" stop-color="#bd7334"/>
-            </linearGradient>
-            <linearGradient id="crystal" x1="0" x2="0" y1="0" y2="1">
-              <stop stop-color="#faffff"/><stop offset=".24" stop-color="#8efbff"/><stop offset=".52" stop-color="#0761ab"/><stop offset=".76" stop-color="#05c7dc"/><stop offset="1" stop-color="#f2ffff"/>
-            </linearGradient>
-            <g id="wing" fill="url(#gilt)">
-              <path d="M410 46 384 77 348 71 337 58 320 64 251 46 307 68 361 82 386 94Z"/>
-              <path fill="#f1ffff" d="M377 85 282 68 356 91 390 99Z"/>
-              <path d="M410 229 377 186 346 192 327 182 297 185 257 174 146 168 62 161 120 176 247 181 297 194 328 190 350 201 375 196Z"/>
-              <path d="m375 190-17-16-61 4 56 3Z" fill="#fffdea"/>
-              <path d="m114 178 134 7 27 10-44-6zM390 76l-15-44 23 41Z"/>
-              <path d="M74 144 3 82l65 30-37-9Z"/>
-              <path d="m52 139-27-16 30 7-22 3 25 17Z" fill="url(#steel)"/>
-            </g>
-            <text id="word" x="410" y="155" text-anchor="middle" font-family="Cinzel,serif" font-size="95" font-weight="800" letter-spacing="-2" textLength="722" lengthAdjust="spacingAndGlyphs"><tspan font-size="112">S</tspan>ILVER<tspan font-size="109">S</tspan>HARD</text>
-          </defs>
-          <g stroke="#143049" stroke-width="3" stroke-linejoin="round" paint-order="stroke">
-            <use href="#wing"/><use href="#wing" transform="translate(820) scale(-1 1)"/>
-            <path d="m410 6 37 110-37 119-37-119z" fill="url(#gilt)"/>
-            <path d="m410 21 26 88-26 111-26-111z" fill="url(#crystal)"/>
-            <path d="m410 26 9 73-9 108-10-108z" fill="#edffff" stroke="none"/>
-            <path d="m384 109 26-83-10 73 10 108z" fill="#0088cb" stroke="none"/>
-            <path d="m442 69 12-17-4 23zm-64 0-12-17 4 23z" fill="#ffe385"/>
-          </g>
-          <g stroke-linejoin="round" paint-order="stroke">
-            <use href="#word" stroke="#071626" stroke-width="12" transform="translate(0 6)"/>
-            <use href="#word" stroke="url(#gilt)" stroke-width="9" transform="translate(0 2)"/>
-            <use href="#word" stroke="#0b2541" stroke-width="7" fill="url(#steel)"/>
-          </g>
-          <path class="glint" fill="white" d="m503 53 2 23 39 4-39 2-2 23-3-23-32-2 32-4Z"/>
-          <path class="glint" fill="white" d="m119 124 2 18 24 2-24 1-2 19-2-19-26-1 26-2Z"/>
-        </svg>
-      </h1>
+    <div id="scene">
+      <canvas id="arena" aria-label="Taman Langit · Arena 3D"></canvas>
+      <div id="field" aria-hidden="true">
+        <div id="pain"></div>
+        <div id="damage"></div>
+        <div id="warning" hidden><b>!</b><span></span><i></i></div>
+        <div id="combo" hidden><strong></strong><b>HIT</b><small></small></div>
+        <div id="cast" hidden></div>
+        <div id="eclipse" hidden><img src="./assets/arka.webp" alt=""><span>Gerhana Fajar</span></div>
+      </div>
     </div>
-    <section id="loader" role="status">
-      <div class="track"><i id="progress"></i></div>
-      <p id="loadText">Menyiapkan arena…</p>
-      <a href="?webgl" hidden id="retry">Coba lagi dengan WebGL 2</a>
-      <noscript>Aktifkan JavaScript untuk memainkan Silvershard.</noscript>
+    <section id="loading" role="status">
+      <svg class="emblem"><use href="#sigil"/></svg>
+      <h2>Silvershard</h2>
+      <div class="progress"><i id="loaded"></i></div>
+      <p id="status">Membuka Taman Langit…</p>
+      <div id="retry" hidden><button class="primary" data-action="reload">Coba lagi</button><a class="secondary" href="?webgl">Pakai WebGL 2</a></div>
     </section>
-    <section id="menu" aria-label="Menu utama">
-      <div class="location"><svg><use href="#land"/></svg><div><small>Arena</small>Gerbang Fajar</div></div>
-      <div class="modes">
-        <button id="adventure" class="primary" data-action="city"><span><svg><use href="#map"/></svg>Petualangan</span></button>
-        <button id="start"><svg><use href="#blades"/></svg>Mulai Duel</button>
+    <section id="title" aria-label="Menu utama">
+      <div class="intro">
+        <div class="wordmark"><svg class="emblem"><use href="#sigil"/></svg>Silvershard</div>
+        <h1>Taman<br><span>Langit</span></h1>
+        <div class="filigree"><svg><use href="#shine"/></svg></div>
+        <p>Lompati pulau di atas awan.<br>Taklukkan Sunwarden di Takhta Surya.</p>
+        <button id="start" data-action="start" class="primary"><svg><use href="#blade"/></svg>Mulai Dungeon<kbd>Enter</kbd></button>
+        <div class="utility">
+          <button data-action="help"><svg><use href="#book"/></svg>Panduan</button>
+          <button data-action="options"><svg><use href="#gear"/></svg>Pengaturan</button>
+        </div>
       </div>
-      <button class="guide" data-sheet="help"><svg><use href="#book"/></svg>Cara Bermain</button>
+      <a id="classic" href="./jejak-fajar.html"><svg><use href="#arrow"/></svg> Jejak Fajar <small>0.2</small></a>
+      <div class="hero-caption"><svg><use href="#shine"/></svg>Arka<span>Pendekar Orison</span></div>
     </section>
-    <div id="utility" class="toolbar">
-      <button data-action="sound" class="circle" aria-label="Suara" title="Suara (M)"><svg><use href="#speaker"/></svg></button>
-      <button data-sheet="options" class="circle" aria-label="Pengaturan" title="Pengaturan"><svg><use href="#gear"/></svg></button>
-      <button data-action="full" class="circle" aria-label="Layar penuh" title="Layar penuh (F)"><svg><use href="#expand"/></svg></button>
-    </div>
-    <section id="city" aria-label="Kota Lazuardi" hidden>
-      <header class="city-head">
-        <button class="circle" data-action="menu" aria-label="Menu utama"><svg class="left"><use href="#arrow"/></svg></button>
-        <div><small class="overline">Kota singgah</small><h2>Lazuardi</h2></div>
-        <span class="wallet"><svg><use href="#coin"/></svg><b id="coins"></b></span>
-        <button class="circle" data-sheet="options" aria-label="Pengaturan"><svg><use href="#gear"/></svg></button>
-      </header>
-      <div class="hero-sheet">
-        <div class="hero-name"><h2>Arka</h2><span id="level"></span></div>
-        <div class="hero-line"><span id="discipline"></span><span id="xp"></span></div>
-        <div class="xp-line"><i id="xpFill"></i></div>
-        <div id="bonuses"></div>
-        <div class="stations">
-          <button data-station="items"><svg><use href="#bag"/></svg>Inventaris</button>
-          <button data-station="forge"><svg><use href="#hammer"/></svg>Tempa</button>
-          <button data-station="paths"><svg><use href="#crest"/></svg>Jalur</button>
+    <section id="hud" aria-label="Pertarungan">
+      <div class="fighter" id="hero">
+        <div class="portrait"><img src="./assets/arka.webp" alt=""></div>
+        <div class="vitals">
+          <div class="name">Arka <small>Orison</small></div>
+          <div class="bar" id="life" role="meter" aria-label="HP Arka"><i></i><span></span></div>
+          <div class="bar" id="mana" role="meter" aria-label="MP Arka"><i></i><span></span></div>
         </div>
       </div>
-      <div class="quest-board">
-        <div class="expedition">
-          <div class="ornament"><svg><use href="#star"/></svg>Dungeon<svg><use href="#star"/></svg></div>
-          <h2>Jejak Fajar</h2>
-          <ol id="itinerary"></ol>
-          <div id="difficulty" role="group" aria-label="Tingkat kesulitan"></div>
-          <p id="challenge"></p>
-          <button class="primary" data-action="embark"><span><svg><use href="#blades"/></svg>Masuk Dungeon</span></button>
-          <p id="bestRun"></p>
-        </div>
-        <div class="quest">
-          <div class="seal"><svg><use href="#star"/></svg></div>
-          <div><small id="questTitle">Segel Nara</small><p id="questText"></p></div>
-          <button id="questAct"></button>
+      <div id="route">
+        <div class="path" aria-hidden="true"><i></i><i></i><i></i></div>
+        <b id="chapter"></b><time id="clock">00:00</time>
+      </div>
+      <div class="fighter" id="foe">
+        <div class="portrait"><img id="enemyFace" src="./assets/mistfang.webp" alt=""></div>
+        <div class="vitals">
+          <div class="name"><small id="kind"></small><span id="enemyName"></span></div>
+          <div class="bar" id="enemyLife" role="meter" aria-label="HP lawan"><i></i><span></span></div>
+          <div id="guard" hidden>Tahan interupsi</div>
         </div>
       </div>
-      <p id="memoryOnly" role="alert" hidden>Penyimpanan tidak tersedia. Progres hanya berlaku di tab ini.</p>
+      <div id="crossing" hidden><span>Seberangi pulau terapung</span><b>Menuju Takhta Surya <svg><use href="#dash"/></svg></b></div>
+      <div id="notice" role="status" hidden></div>
+      <div id="movement">
+        <div><kbd>A</kbd><kbd>D</kbd> Lari</div><div><kbd>Spasi</kbd> Lompat</div>
+        <div><kbd>E</kbd> Dash</div><div><kbd>Shift</kbd> Hindar</div>
+      </div>
+      <div id="touchpad">
+        <div id="stick" aria-label="Geser ke kiri atau kanan untuk berjalan atau berlari">
+          <svg><use href="#arrow"/></svg><i></i><svg><use href="#arrow"/></svg>
+        </div>
+        <button data-input="dodge" aria-label="Hindar"><svg><use href="#dodge"/></svg></button>
+        <button data-input="step" aria-label="Dash"><svg><use href="#dash"/></svg></button>
+      </div>
+      <div id="skills" aria-label="Serangan dan jurus">
+        <button data-input="jump" aria-label="Lompat"><svg><use href="#jump"/></svg></button>
+      </div>
+      <button id="tips" data-action="help"><svg><use href="#book"/></svg>Panduan <kbd>H</kbd></button>
     </section>
-    <section id="hud" aria-label="Duel">
-      <div class="combatant" id="hero">
-        <div class="portrait"><img alt="" src="./assets/arka.webp"></div>
-        <div class="readout">
-          <div class="identity"><strong>Arka</strong><div class="wins" aria-label="Ronde yang dimenangkan"><i></i><i></i></div></div>
-          <div class="gauge life"><div><i></i><b></b></div><span></span></div>
-          <div class="gauge mana"><div><b></b></div><span></span></div>
-        </div>
-      </div>
-      <div id="round"><span id="roundLabel">Ronde</span><strong id="roundNo">1</strong></div>
-      <div id="roomName" hidden></div>
-      <div class="combatant" id="beast">
-        <div class="portrait"><img alt="" src="./assets/sunwarden.webp"></div>
-        <div class="readout">
-          <div class="identity"><strong id="enemyName">Sunwarden</strong><div class="wins"><i></i><i></i></div></div>
-          <div class="gauge life"><div><i></i><b></b></div><span></span></div>
-        </div>
-      </div>
-      <div id="banner" role="status" hidden></div>
-      <div id="combo" hidden><div><strong></strong> HIT</div><small></small></div>
-      <div id="damage" aria-hidden="true"></div>
-      <div id="warn" hidden>!</div>
-      <aside id="cutin" hidden>
-        <div class="rays"></div>
-        <img alt="" src="./assets/arka.webp">
-        <div><small>Jurus pamungkas</small>Gerhana Fajar</div>
-      </aside>
-      <div id="pain" aria-hidden="true"></div>
-      <div class="dock">
-        <div id="movement">
-          <div class="directions">
-            <button class="move" data-input="left" aria-label="Gerak kiri"><kbd>A</kbd><svg><use href="#arrow"/></svg></button>
-            <button class="move" data-input="right" aria-label="Gerak kanan"><kbd>D</kbd><svg><use href="#arrow"/></svg></button>
-            <small>Gerak</small>
-          </div>
-          <button class="move" data-input="jump" aria-label="Lompat"><kbd>Spasi</kbd><svg><use href="#jump"/></svg><small>Lompat</small></button>
-          <button class="move" data-input="dodge" aria-label="Hindar"><kbd>Shift</kbd><svg><use href="#dodge"/></svg><small>Hindar</small></button>
-          <button class="move" data-input="step" aria-label="Melesat"><kbd>E</kbd><svg><use href="#step"/></svg><small>Melesat</small></button>
-        </div>
-        <div id="skills"></div>
-        <div id="toast" role="status" hidden></div>
-        <div class="toolbar">
-          <button data-action="sound" class="circle" aria-label="Suara" title="Suara (M)"><svg><use href="#speaker"/></svg></button>
-          <button data-sheet="help" class="circle" aria-label="Cara bermain" title="Cara bermain (H)"><svg><use href="#book"/></svg></button>
-          <button data-sheet="pause" class="circle" aria-label="Jeda" title="Jeda (Esc)"><svg><use href="#pause"/></svg></button>
-        </div>
-      </div>
-    </section>
+    <nav id="system" aria-label="Kontrol permainan">
+      <button class="circle" data-action="audio" aria-label="Suara" title="Suara (M)"><svg><use href="#speaker"/></svg></button>
+      <button class="circle" data-action="fullscreen" aria-label="Layar penuh" title="Layar penuh (F)"><svg><use href="#full"/></svg></button>
+      <button class="circle" data-action="pause" aria-label="Jeda" title="Jeda (Esc)"><svg><use href="#pause"/></svg></button>
+    </nav>
     <output id="stats" hidden></output>
-  </main>
-  <dialog id="panel">
-    <div class="border"></div>
-    <button id="close" class="circle" aria-label="Kembali"><svg><use href="#cross"/></svg></button>
-    <section id="pauseSheet" hidden>
-      <small class="eyebrow" id="pausePlace">Gerbang Fajar</small>
-      <h2 id="pauseTitle">Duel Dijeda</h2>
-      <div class="choices">
-        <button class="primary" data-action="back"><span>Lanjutkan</span></button>
-        <button data-sheet="help">Cara Bermain</button>
-        <button data-sheet="options">Pengaturan</button>
-        <button data-action="again" id="restart">Ulangi Duel</button>
-        <button data-action="leave" id="leave">Menu Utama</button>
-      </div>
-    </section>
-    <section id="helpSheet" hidden>
-      <small class="eyebrow">Panduan Arka</small>
-      <h2>Cara Bermain</h2>
-      <p id="goal">Menangkan dua ronde. Saat tanah memerah, hindari cakar Sunwarden dengan melompat atau mundur.</p>
-      <div class="bindings">
-        <span><kbd>A</kbd> <kbd>D</kbd> Gerak</span>
-        <span><kbd>Spasi</kbd> Lompat 2×</span>
-        <span><kbd>Shift</kbd> Hindar</span>
-        <span><kbd>E</kbd> Melesat</span>
-      </div>
-      <p class="touch-tip">Sentuh tombol di layar. Ketuk lompat dua kali untuk lompat ganda.</p>
-      <div id="reference"></div>
-      <p>Isi mana dengan tebasan biasa atau hindaran tepat waktu.</p>
-      <button class="primary" data-action="back"><span>Mengerti</span></button>
-    </section>
-    <section id="optionsSheet" hidden>
-      <small class="eyebrow">Silvershard</small>
-      <h2>Pengaturan</h2>
-      <label>Grafis<select id="quality"><option value="low">Ringan</option><option value="high">Tinggi</option><option value="ultra">Ultra</option></select></label>
-      <label>Suara<input type="checkbox" id="sound"></label>
-      <label>Musik<input type="checkbox" id="music"></label>
-      <label>Guncangan kamera<input type="checkbox" id="motion"></label>
-      <label>Tampilkan FPS<input type="checkbox" id="fps"></label>
-      <p id="renderer"></p>
-      <div id="characterFiles">
-        <div class="stations">
-          <button id="exportHero">Ekspor karakter</button>
-          <button id="importHero">Impor karakter</button>
+    <dialog id="sheet" aria-label="Menu">
+      <button class="circle" id="back" aria-label="Kembali" data-action="back"><svg><use href="#close"/></svg></button>
+      <section id="pausePage" hidden>
+        <div class="eyebrow" id="place"></div>
+        <h2>Jeda</h2>
+        <div class="filigree"><svg><use href="#shine"/></svg></div>
+        <p id="goal"></p>
+        <div class="actions">
+          <button data-action="back" class="primary"><svg><use href="#play"/></svg>Lanjutkan</button>
+          <button data-action="start" class="secondary"><svg><use href="#redo"/></svg>Ulangi Dungeon</button>
+          <div class="utility">
+            <button data-action="help"><svg><use href="#book"/></svg>Panduan</button>
+            <button data-action="options"><svg><use href="#gear"/></svg>Pengaturan</button>
+          </div>
+          <button data-action="menu" class="plain">Menu Utama</button>
         </div>
-        <input type="file" id="profileFile" accept=".json,application/json" hidden>
-        <p id="fileNotice" role="status"></p>
-      </div>
-      <button class="primary" data-action="back"><span>Selesai</span></button>
-    </section>
-    <section id="importSheet" hidden>
-      <small class="eyebrow">Petualangan</small>
-      <h2>Ganti Karakter?</h2>
-      <p id="compareProfiles"></p>
-      <p>Data dari berkas akan menggantikan progres di browser ini. Ekspor karakter lama dahulu jika ingin menyimpannya.</p>
-      <div class="choices">
-        <button class="primary" data-action="back"><span>Batal</span></button>
-        <button id="replaceHero">Ganti karakter</button>
-      </div>
-    </section>
-    <section id="stationSheet" hidden>
-      <small class="eyebrow">Kota Lazuardi</small>
-      <h2 id="stationTitle">Inventaris</h2>
-      <div class="resources" id="funds"></div>
-      <div id="stationList"></div>
-      <p id="stationNotice" role="status"></p>
-      <button class="primary" data-action="back"><span>Kembali ke Kota</span></button>
-    </section>
-    <section id="resultSheet" hidden>
-      <small class="eyebrow" id="resultCaption">Akhir duel</small>
-      <h2 id="result"></h2>
-      <div class="result-score"><span>Arka</span><strong id="score"></strong><span>Sunwarden</span></div>
-      <p id="record"></p>
-      <div id="loot" hidden></div>
-      <div class="choices">
-        <button class="primary" data-action="again"><span id="retryText">Duel Lagi</span></button>
-        <button data-action="leave" id="returnText">Menu Utama</button>
-      </div>
-    </section>
-  </dialog>
+      </section>
+      <section id="helpPage" hidden>
+        <div class="eyebrow">Arka · Pedang Orison</div>
+        <h2>Panduan</h2>
+        <div class="guide">
+          <p id="walkTip"></p>
+          <p><strong>Kombo udara</strong> · Dekati lawan, tekan <b>2</b> lalu tahan <b>Z</b>. Serangan biasa memulihkan mana.</p>
+          <p><strong>Bahaya</strong> · Lompat atau hindari area merah. Saat lawan tahan interupsi, gunakan Taring Langit atau Gerhana Fajar.</p>
+        </div>
+        <div id="reference"></div>
+        <p class="shortcuts"><b>Esc / P</b> Jeda · <b>H</b> Panduan · <b>M</b> Suara · <b>F</b> Layar penuh · <b>F3</b> Renderer</p>
+        <button data-action="back" class="secondary">Kembali</button>
+      </section>
+      <section id="optionsPage" hidden>
+        <div class="eyebrow">Taman Langit</div>
+        <h2>Pengaturan</h2>
+        <div class="preferences">
+          <label>Grafis<select id="quality"><option value="low">Ringan</option><option value="high">Tinggi</option><option value="ultra">Ultra</option></select></label>
+          <label>Resolusi<select id="resolution"><option value="0">Otomatis</option><option>540</option><option>720</option><option>1080</option><option>1440</option></select></label>
+          <label>Efek suara<input type="range" id="sound" min="0" max="100"><output for="sound"></output></label>
+          <label>Musik<input type="range" id="music" min="0" max="100"><output for="music"></output></label>
+          <label>Bisukan semua<input type="checkbox" id="muted"></label>
+          <label>Guncangan kamera<input type="checkbox" id="motion"></label>
+          <label>Info renderer<input type="checkbox" id="showStats"></label>
+        </div>
+        <p id="renderer"></p>
+        <button data-action="back" class="primary">Selesai</button>
+      </section>
+      <section id="resultPage" hidden>
+        <svg class="emblem"><use href="#sigil"/></svg>
+        <div class="eyebrow">Taman Langit</div>
+        <h2 id="outcome"></h2>
+        <div class="filigree"><svg><use href="#shine"/></svg></div>
+        <p id="recap"></p>
+        <dl>
+          <div><dt>Penjaga</dt><dd id="defeated"></dd></div>
+          <div><dt>Waktu</dt><dd id="elapsed"></dd></div>
+          <div><dt>Kombo terbaik</dt><dd id="best"></dd></div>
+        </dl>
+        <div class="actions">
+          <button data-action="start" class="primary"><svg><use href="#redo"/></svg>Main Lagi</button>
+          <button data-action="menu" class="secondary">Menu Utama</button>
+        </div>
+      </section>
+    </dialog>
+  </main>
 </body>
 </html>

@@ -60,7 +60,7 @@ def create():
         key=bone.name
         group='Body'
         if not bone.use_deform:group='IK Controls'
-        elif key.startswith(('Fringe','Nape','Skirt','Tail','Hair','Stream','Pendant')):group='Cloth and hair'
+        elif key.startswith(('Fringe','Nape','Skirt','Tail','Hair','Stream','Pendant','Scarf')):group='Cloth and hair'
         elif key.startswith(('Eye','Brow')):group='Expression'
         elif key.startswith(('Index','Middle','Ring','Little','Thumb')):group='Hands'
         elif key.startswith(('Blade','Weapon')):group='Weapon'
@@ -173,6 +173,7 @@ def build_pose(k):
                 relax=k['open'] if s>0 else -.045*k['flex']
                 add(digit+side+'.'+str(j),rot(0,s*relax*(.2 if digit=='Thumb' else [0,15,39,41][j])))
     add('WeaponSocket.R');add('BladeTip')
+    for name,angles in k.get('cloth',{}).items():q[name]=rot(*angles)
     if k['turntable']:
         spin=rot(z=k['turntable'])
         q={name:spin@r for name,r in q.items()}

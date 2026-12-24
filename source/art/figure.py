@@ -1,6 +1,6 @@
 from tailor import *
 
-def face(m):
+def face(m,expressive=False):
     head='Head'
     profile=[
         (1.598,.014,.019,.091),(1.608,.042,.056,.057),
@@ -18,22 +18,26 @@ def face(m):
         return cy+r*sqrt(max(0,1-(x/w)**2))+tip
     m.loft([(z,w,r,0,y) for z,w,r,y in profile],'skin',head,44,lambda x,y,z,a,i:(x,depth(x,z) if cos(a)>.01 else y,z))
     def coord(x,z,off):return V((x,depth(x,z)+off,z))
-    def mark(path,width,col,off=.003):
-        m.line([coord(x,z,off) for x,z in path],width,col,head,sub=9,n=6)
+    def mark(path,width,col,off=.003,bone=head):
+        m.line([coord(x,z,off) for x,z in path],width,col,bone,sub=9,n=6)
     def patch(x,z,w,h,c,ofs,lo=-1.,hi=1.):
         rows=[]
         for j in range(12):
             u=lo+(hi-lo)*j/11
             rows.append([coord(x+w*u,z+(k/4-1)*h*sqrt(max(.001,1-u*u)),ofs) for k in range(9)])
-        m.sheet(rows,c,head,flip=True)
+        m.sheet(rows,c,eye,flip=True)
     for s in [-1,1]:
+        side='.R' if s<0 else '.L'
+        eye='Eye'+side if expressive else head
+        brow='Brow'+side if expressive else head
         m.oval((s*.117,-.004,1.695),.022,.022,.041,'skin',head)
         m.oval((s*.125,.011,1.695),.013,.009,.025,'rose',head)
         m.gem((s*.127,.012,1.663),.007,.007,.011,'gold',head)
         if s==-1:
-            m.line([(s*.127,.012,1.663),(s*.132,.018,1.64)],.0018,'sun',head)
-            m.gem((s*.132,.018,1.625),.009,.009,.026,'gold',head)
-            m.gem((s*.137,.021,1.626),.005,.006,.014,'crystal',head)
+            pendant='Pendant.R' if expressive else head
+            m.line([(s*.127,.012,1.663),(s*.132,.018,1.64)],.0018,'sun',pendant)
+            m.gem((s*.132,.018,1.625),.009,.009,.026,'gold',pendant)
+            m.gem((s*.137,.021,1.626),.005,.006,.014,'crystal',pendant)
         upper=[.0,.008,.014,.017,.017,.016,.016,.014,.010,.004]
         lower=[.0,-.005,-.011,-.012,-.013,-.012,-.009,-.004,.002,.004]
         rows=[];top=[];base=[]
@@ -43,17 +47,17 @@ def face(m):
             tz=z+sample(upper,u);bz=z+sample(lower,u)
             top.append(coord(x,tz,.0056));base.append(coord(x,bz,.0049))
             rows.append([coord(x,bz+(tz-bz)*k/5,.0026) for k in range(6)])
-        m.sheet(rows,'sclera',head,flip=s>0)
+        m.sheet(rows,'sclera',eye,flip=s>0)
         patch(.051*s,1.736,.0168,.015,'pupil',.0036)
         patch(.051*s,1.736,.0144,.0138,'iris',.0041)
         patch(.051*s,1.739,.0078,.0105,'pupil',.0048)
         patch(.051*s-.005,1.743,.0046,.0039,'glint',.0056)
         patch(.051*s+.006,1.728,.002,.0016,'flame',.0057)
-        m.line(top,[.0007,.002,.0038,.0035,.00115],'brow',head)
-        m.line(base,[.0002,.0005,.0009,.0014,.0023],'brow',head)
-        mark([(s*.014,1.76),(s*.047,1.77),(s*.071,1.783),(s*.094,1.781)],[.001,.0049,.0039,.0003],'brow')
+        m.line(top,[.0007,.002,.0038,.0035,.00115],'brow',eye)
+        m.line(base,[.0002,.0005,.0009,.0014,.0023],'brow',eye)
+        mark([(s*.014,1.76),(s*.047,1.77),(s*.071,1.783),(s*.094,1.781)],[.001,.0049,.0039,.0003],'brow',bone=brow)
         mark([(s*.044,1.76),(s*.073,1.762),(s*.084,1.758)],[.0003,.00087,.00012],'lip')
-        mark([(s*.069,1.75),(s*.089,1.753),(s*.103,1.759)],[.0014,.003,.0001],'brow',.0061)
+        mark([(s*.069,1.75),(s*.089,1.753),(s*.103,1.759)],[.0014,.003,.0001],'brow',.0061,eye)
     mark([(-.032,1.66),(-.013,1.656),(.01,1.6555),(.026,1.658)],[.0002,.00155,.00122,.0002],'lip')
     mark([(-.005,1.651),(.007,1.65),(.013,1.651)],[.0001,.0014,.0001],'rose')
     mark([(-.004,1.692),(.001,1.686),(.01,1.686)],[.0004,.0014,.0001],'rose')

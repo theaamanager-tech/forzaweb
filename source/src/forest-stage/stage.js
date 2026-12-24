@@ -1,4 +1,5 @@
 import { buildChapter, chapters } from './chapters.js'
+import { forestTexture } from '../resources.js'
 
 const { sin, cos, PI, hypot, pow, max, min, abs, floor } = Math
 const turn = PI * 2
@@ -39,7 +40,7 @@ export function createStage(B, scene, ultra=true, route) {
   sun.specular = c3(0xfff0ca)
   sun.intensity = 1.32
 
-  const tex = file => new B.Texture(new URL('./forest/'+file,import.meta.url).href,scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE)
+  const tex = file => new B.Texture(forestTexture(file),scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE)
   const daylight = tex('sun.webp')
   daylight.coordinatesIndex = 1
   daylight.level = 1.12

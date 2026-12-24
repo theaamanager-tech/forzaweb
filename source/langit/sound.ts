@@ -1,175 +1,197 @@
-import {createEffects} from './sound/effects.js'
+import type { Options } from './view.ts'
+import type { Cue } from './dungeon.ts'
 
-const loopLength = 76.8
-const guard = .08
+const pitch = (key: number) => 440 * 2 ** ((key - 69) / 12)
+const chords = [
+  [38, 57, 62, 65, 69], [34, 58, 62, 65, 72], [41, 57, 60, 65, 69], [36, 55, 60, 64, 67],
+  [38, 57, 62, 65, 72], [43, 58, 62, 67, 74], [34, 58, 62, 65, 69], [36, 55, 62, 64, 67]
+]
+const theme = [81, 0, 77, 0, 76, 74, 0, 72, 74, 0, 0, 77, 81, 0, 84, 0,
+  86, 0, 0, 84, 81, 0, 77, 0, 79, 0, 76, 0, 72, 0, 0, 0]
 
 function mixer(ctx: AudioContext) {
-  const limiter = ctx.createDynamicsCompressor()
-  limiter.threshold.value = -8
-  limiter.ratio.value = 10
-  limiter.knee.value = 6
-  limiter.attack.value = .0015
-  limiter.release.value = .12
-  const output = ctx.createGain()
-  output.gain.value = .84
-  limiter.connect(output).connect(ctx.destination)
+  const output = ctx.createDynamicsCompressor()
+  output.threshold.value = -10
+  output.knee.value = 6
+  output.ratio.value = 9
+  output.attack.value = .002
+  output.release.value = .14
+  output.connect(ctx.destination)
+  const fx = ctx.createGain(), music = ctx.createGain(), bed = ctx.createGain()
+  fx.gain.value = music.gain.value = 0
+  const voices = new Set<AudioScheduledSourceNode>()
+  bed.connect(music)
+  music.connect(output)
+  fx.connect(output)
+  const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
+  const data = noise.getChannelData(0)
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+  let next = 0, beat = 0, room = 0, ended = false
 
-  function bus(to: AudioNode, level: number) {
-    const node = ctx.createGain()
-    node.gain.value = level
-    node.connect(to)
-    return node
+  function fade(bus: GainNode, level: number, speed = .02) {
+    bus.gain.cancelScheduledValues(ctx.currentTime)
+    bus.gain.setTargetAtTime(level, ctx.currentTime, speed)
   }
-  function fade(node: GainNode, level: number, speed: number) {
-    node.gain.cancelScheduledValues(ctx.currentTime)
-    node.gain.setTargetAtTime(level, ctx.currentTime, speed)
+  function levels({ muted, sound, music: score }: Options) {
+    fade(fx, muted ? 0 : sound / 100)
+    fade(music, muted ? 0 : score / 100)
   }
-
-  const fx = bus(limiter, 0)
-  const music = bus(limiter, 0)
-  const bed = bus(music, 1)
-  const garden = bus(bed, 1)
-  const guardian = bus(bed, 0)
-  const effects = createEffects(ctx, fx)
-  const requested = new Set<string>()
-  let epoch = 0
-  let ending: AudioBuffer | undefined
-  let result: {won: boolean, at: number} | undefined
-  let cue: {voice: AudioBufferSourceNode, volume: GainNode} | undefined
-
-  async function load(name: string, ready: (buffer: AudioBuffer) => void) {
-    if (requested.has(name)) return
-    requested.add(name)
-    try {
-      const response = await fetch(`./assets/langit/music/${name}.mp3`)
-      if (!response.ok) throw new Error(name)
-      ready(await ctx.decodeAudioData(await response.arrayBuffer()))
-    } catch {
-      requested.delete(name)
+  function note(from: number, to: number, length: number, volume: number,
+                type: OscillatorType | 'noise' = 'sine', delay = 0, bus = fx, attack = .009) {
+    const t = ctx.currentTime + delay
+    const env = ctx.createGain()
+    env.gain.setValueAtTime(.0001, t)
+    env.gain.exponentialRampToValueAtTime(volume, t + attack)
+    env.gain.exponentialRampToValueAtTime(.0001, t + length)
+    env.connect(bus)
+    let voice: AudioScheduledSourceNode
+    if (type === 'noise') {
+      const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter()
+      filter.type = 'bandpass'
+      filter.frequency.setValueAtTime(from, t)
+      filter.frequency.exponentialRampToValueAtTime(to, t + length)
+      source.buffer = noise
+      source.connect(filter).connect(env)
+      source.start(t, Math.random() * .25)
+      voice = source
+    } else {
+      const tone = ctx.createOscillator()
+      tone.type = type
+      tone.frequency.setValueAtTime(from, t)
+      tone.frequency.exponentialRampToValueAtTime(to, t + length)
+      tone.connect(env)
+      tone.start(t)
+      voice = tone
     }
+    voice.stop(t + length)
+    voices.add(voice)
+    voice.onended = () => voices.delete(voice)
   }
-
-  function loop(buffer: AudioBuffer, to: GainNode) {
-    const when = ctx.currentTime + .035
-    const inlet = bus(to, 0)
-    inlet.gain.setTargetAtTime(1, when, epoch ? .042 : .009)
-    if (!epoch) epoch = when
-    const voice = ctx.createBufferSource()
-    voice.buffer = buffer
-    voice.loop = true
-    voice.loopStart = guard
-    voice.loopEnd = guard + loopLength
-    voice.connect(inlet)
-    voice.start(when, guard + ((when - epoch) % loopLength))
-  }
-  function layer() {
-    void load('surya', buffer => loop(buffer, guardian))
-  }
-  function playEnding() {
-    if (!result || !ending) return
-    const {won, at} = result
-    const elapsed = Math.max(0, ctx.currentTime - at)
-    const length = won ? 5.2 : 4.4
-    if (elapsed >= length) return
-    const voice = ctx.createBufferSource()
-    const volume = bus(music, 0)
-    voice.buffer = ending
-    voice.connect(volume)
-    fade(volume, 1, .01)
-    voice.start(Math.max(at, ctx.currentTime), guard + (won ? 0 : 5.2) + elapsed, length - elapsed)
-    cue = {voice, volume}
-    voice.onended = () => {
-      volume.disconnect()
-      if (cue?.voice === voice) cue = undefined
-    }
-  }
-  function clearEnding() {
-    result = undefined
-    if (cue) {
-      fade(cue.volume, 0, .018)
-      cue.voice.stop(ctx.currentTime + .1)
-      cue = undefined
-    }
-  }
-  function levels(sound: boolean, score: boolean) {
-    fade(fx, sound ? .86 : 0, .008)
-    fade(music, score ? .55 : 0, .037)
-    if (!score) return
-    void load('taman', buffer => {
-      loop(buffer, garden)
-      layer()
-    })
-    if (epoch) layer()
-    void load('akhir', buffer => {
-      ending = buffer
-      playEnding()
+  function bells(keys: number[], step: number, volume: number, bus = fx) {
+    keys.forEach((key, i) => {
+      const f = pitch(key)
+      note(f, f, 1.5, volume, 'sine', step*i, bus)
+      note(f*2.004, f*2, .54, volume*.31, 'sine', step*i+.013, bus)
     })
   }
-  function stage(boss: boolean) {
-    clearEnding()
-    fade(garden, boss ? .9 : 1, .17)
-    fade(guardian, boss ? .84 : 0, .17)
+  function tick() {
+    if (ended || ctx.state !== 'running') return
+    next = Math.max(next, ctx.currentTime)
+    const speed = room === 2 ? .19 : .245
+    while (next < ctx.currentTime + .24) {
+      const i = beat % 8, delay = next - ctx.currentTime
+      const chord = chords[Math.floor(beat / 8) % chords.length]
+      if (i === 0) {
+        for (const key of [chord[0], chord[1], chord[3]]) {
+          const f = pitch(key)
+          note(f, f*1.003, 14*speed, .12, 'triangle', delay, bed, .29)
+        }
+      }
+      const melody = theme[beat % theme.length]
+      if (melody) {
+        const f = pitch(melody)
+        note(f*.99, f, 1.9, .105, 'sine', delay, bed, .064)
+        note(f*2, f*2, 1.2, .026, 'sine', delay+.029, bed, .082)
+        note(f, f, 1.36, .029, 'sine', delay+1.5*speed, bed)
+      }
+      const harp = pitch(chord[[1, 2, 3, 2, 4, 3, 2, 3][i]])
+      note(harp, harp, .96, .071, 'triangle', delay, bed)
+      if (room === 2) {
+        if ([0, 3, 4, 6].includes(i)) note(143, 39, .34, i%4 ? .24 : .41, 'sine', delay, bed)
+        if (i%2) note(4400, 850, .165, .13, 'noise', delay, bed)
+        if (i === 4) note(420, 124, .35, .55, 'noise', delay, bed)
+      }
+      beat++
+      next += speed
+    }
   }
-  function finish(won: boolean) {
-    clearEnding()
-    fade(garden, 0, .097)
-    fade(guardian, 0, .097)
-    result = {won, at: ctx.currentTime + .145}
-    playEnding()
+  function start() {
+    for (const voice of voices) voice.stop()
+    voices.clear()
+    next = ctx.currentTime
+    room = beat = 0
+    ended = false
+    fade(bed, 1)
+    bells([62, 69, 74, 81], .074, .118)
   }
-  function duck(level: number, hold: number) {
-    fade(bed, level, .015)
-    bed.gain.setTargetAtTime(1, ctx.currentTime + hold, .112)
-  }
-  return {ctx, levels, stage, finish, duck, effects}
-}
-
-export function createSound() {
-  let player: ReturnType<typeof mixer> | undefined
-  let sound = true
-  let music = true
-  let guardian = false
-  let paused = true
-
-  function unlock() {
-    if (!player) {
-      const Audio = globalThis.AudioContext ?? (globalThis as {webkitAudioContext?: typeof AudioContext}).webkitAudioContext
-      if (!Audio) return
-      let context: AudioContext | undefined
-      try {
-        context = new Audio()
-        player = mixer(context)
-        player.stage(guardian)
-      } catch {
-        void context?.close().catch(() => {})
-        return
+  function emit({ event, skill, amount }: Cue) {
+    if (event === 'round') {
+      room = skill === 'boss' ? 2 : 1
+      if (room === 2) note(184, 42, 1.64, .68, 'triangle', 0, fx, .17)
+      else bells([74, 79, 81, 86], .109, .14)
+    }
+    if (event === 'win' || event === 'loss') {
+      ended = true
+      fade(bed, 0, .11)
+      const won = event === 'win'
+      bells(won ? [62, 69, 74, 77, 81, 86, 89, 93] : [69, 65, 64, 62, 57], won ? .13 : .28, .24, music)
+      for (const k of won ? [50, 57, 62, 65] : [38, 45, 53]) note(pitch(k), pitch(k), 4.6, .14, 'triangle', .73, music, .32)
+    }
+    if (event === 'death' || event === 'warn' || event === 'hit') {
+      fade(bed, event === 'death' ? .37 : .72, .014)
+      bed.gain.setTargetAtTime(1, ctx.currentTime + (event === 'death' ? .52 : .16), .13)
+    }
+    if (event === 'step') {
+      const land = skill === 'land' || skill === 'slam'
+      note(land ? 520 : 1150, skill === 'jump' ? 4600 : 83, .35, land ? .31 : .44, 'noise', 0, fx, .033)
+      if (skill === 'slam') note(134, 37, .49, .61)
+    }
+    if (event === 'wind') {
+      if (skill === 'bloom') bells([86, 93, 98], .053, .108)
+      if (skill === 'starfall') bells([81, 84, 91, 96], .106, .12)
+      if (skill === 'ultimate') {
+        bells([62, 69, 74, 77, 81, 86, 93], .104, .16)
+        note(213, 6310, .92, .81, 'noise', 0, fx, .73)
+        note(58, 233, .96, .43, 'triangle', 0, fx, .8)
       }
     }
-    paused = false
+    if (event === 'slash') {
+      note(skill === 'dash' ? 7200 : 4110, 145, .44, .79, 'noise', 0, fx, .027)
+      if (skill === 'rise') note(191, 1469, .37, .18, 'triangle')
+      if (skill === 'bloom') bells([91, 98, 103, 105], .041, .112)
+      if (skill === 'starfall') note(2280, 380, .29, .19)
+      if (skill === 'solstice') note(470+amount*105, 91, .31, .21, 'triangle')
+      if (skill === 'ultimate' || skill === 'heavy' || skill === 'air3') {
+        note(300, 72, .8, .9, 'noise')
+        note(159, 33, .76, .73)
+      }
+    }
+    if (event === 'hit') {
+      note(2260, 120, .29, .86, 'noise')
+      note(skill === 'beast' ? 125 : 204, 42, .32, .57)
+      if (skill !== 'beast') note(1740, 1520, .31, .128)
+    }
+    if (event === 'warn') {
+      note(room === 2 ? 102 : 202, 69, .73, .48, 'triangle', 0, fx, .084)
+      bells([79, 73], .111, .121)
+    }
+    if (event === 'attack' || event === 'death' || event === 'flare') {
+      note(880, 71, .79, .95, 'noise')
+      note(155, 38, .73, .53, 'triangle')
+    }
+    if (event === 'evade' || event === 'rescue') bells([81, 86, 93], .056, .11)
+    if (event === 'dry' || event === 'ground' || event === 'wait') note(182, 92, .2, .14, 'triangle')
+  }
+  return { ctx, levels, start, tick, emit }
+}
+
+export function createSound(settings: Options) {
+  let player: ReturnType<typeof mixer> | undefined
+  function unlock() {
+    if (!player) {
+      try {
+        player = mixer(new AudioContext())
+        player.levels(settings)
+      } catch { return }
+    }
     void player.ctx.resume().catch(() => {})
-    player.levels(sound, music)
   }
-  function setLevels(enabled: boolean, score: boolean) {
-    sound = enabled
-    music = score
-    player?.levels(sound, music)
+  return {
+    start() { unlock(); player?.start() },
+    resume: unlock,
+    pause() { void player?.ctx.suspend().catch(() => {}) },
+    levels() { player?.levels(settings) },
+    tick() { player?.tick() },
+    emit(cue: Cue) { player?.emit(cue) }
   }
-  function pause() {
-    paused = true
-    void player?.ctx.suspend().catch(() => {})
-  }
-  function boss(enabled: boolean) {
-    guardian = enabled
-    player?.stage(guardian)
-  }
-  function emit(event: string, skill = '') {
-    if (!player || paused) return
-    if (event === 'win' || event === 'loss') player.finish(event === 'win')
-    if (!sound) return
-    if (event === 'death') player.duck(.48, .52)
-    if (event === 'warn') player.duck(.74, .18)
-    if (event === 'hit') player.duck(skill === 'beast' ? .66 : .85, .07)
-    player.effects(event, skill, guardian)
-  }
-  return {unlock, setLevels, pause, boss, emit}
 }

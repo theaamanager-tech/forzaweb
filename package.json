@@ -4,7 +4,8 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "build": "tsc --noEmit",
+    "build": "tsc --noEmit && esbuild source/langit/main.ts --bundle --format=esm --target=es2022 --external:../src/* --minify --outfile=source/play/game.js",
+    "portable": "node scripts/portable.mjs",
     "start": "node source/serve.mjs 4187",
     "test": "node --test"
   },

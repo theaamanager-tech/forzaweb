@@ -22,8 +22,5 @@
   },
   "include": [
     "source/langit"
-  ],
-  "exclude": [
-    "source/langit/sound.ts"
   ]
 }

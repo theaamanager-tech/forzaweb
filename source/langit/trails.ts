@@ -94,6 +94,7 @@ export function bladeEffects(scene: BABYLON.Scene, arka: Model) {
   mesh.setVerticesData('position', pos, true)
   mesh.setVerticesData('color', rgba, true)
   mesh.setIndices(indices)
+  mesh.subMeshes[0].setBoundingInfo(mesh.getBoundingInfo())
   const afterimage = echoes(scene, arka)
   const lerp = new B.Vector3()
   let last = -1

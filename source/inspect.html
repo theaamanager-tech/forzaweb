@@ -28,7 +28,7 @@ cam.minZ=.02;cam.maxZ=100;cam.lowerRadiusLimit=.33;cam.upperRadiusLimit=10;cam.w
 cam.attachControl(canvas,true);scene.activeCamera=cam
 new B.HemisphericLight('Sky',new B.Vector3(0,1,-.4),scene)
 const asset=q.get('asset')
-const who=['arka','beast','mistfang','cinderhorn'].includes(asset)?asset:'arka-fajar'
+const who=['arka','arka-fajar','beast','mistfang','cinderhorn'].includes(asset)?asset:'arka-langit'
 const model=await actor(scene,who,who.startsWith('arka'))
 document.querySelector('b').textContent=who.toUpperCase()+' · RIG STUDY'
 for(const k of Object.keys(model.clips))el('clip').add(new Option(k,k))

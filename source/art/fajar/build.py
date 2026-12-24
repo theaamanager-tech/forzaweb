@@ -8,6 +8,14 @@ sys.path[:0]=[str(base),str(base.parent)]
 from tailor import Tailor
 import figure, rig, poses
 
+garden='--langit' in sys.argv
+out=base.parent/'garden' if garden else base
+title='Taman Langit' if garden else 'Jejak Fajar'
+asset='arka-langit.glb' if garden else 'arka-fajar.glb'
+if garden:
+    from garden import langit
+    langit.register(rig,poses)
+
 start=time.time()
 def log(msg):print('ARKA  %.2fs'%(time.time()-start),msg,flush=True)
 quick='--test-model' in sys.argv
@@ -15,7 +23,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
 scene.render.fps=60
 scene.render.fps_base=1.
-scene.world=bpy.data.worlds.new('Jejak Fajar • Atelier')
+scene.world=bpy.data.worlds.new(title+' • Atelier')
 scene.world.color=(.17,.19,.23)
 scene.unit_settings.system='METRIC'
 scene.render.engine='CYCLES'
@@ -45,12 +53,14 @@ for name in ['Aurora Weave','Face • Porcelain','Flux • Cyan']:
     materials.append(mat)
 arm=rig.create()
 parts=[]
-for name,funcs in [
-    ('01 • Features',[figure.face]),
+groups=[
+    ('01 • Features',[lambda m:figure.face(m,expressive=garden)]),
     ('02 • Locks',[figure.hair]),
     ('03 • Vanguard',[figure.uniform,figure.arms,figure.legs]),
     ('04 • Mantle',[figure.tails]),
-    ('05 • Orison',[figure.blade])]:
+    ('05 • Orison',[figure.blade])]
+if garden:groups.append(('06 • Sayap Angin',[langit.regalia]))
+for name,funcs in groups:
     m=Tailor()
     for func in funcs:func(m)
     parts.append(m.body(arm,name,materials))
@@ -68,14 +78,18 @@ for label,(duration,at) in poses.CLIPS.items():
     end=round(duration*60)
     prev={}
     frames=set(range(0,end,2))|{end}
-    if label in poses.IMPACTS:
-        impact=poses.IMPACTS[label]
+    impacts=[poses.IMPACTS[label]] if label in poses.IMPACTS else []
+    if garden:impacts.extend(langit.EXTRA_HITS.get(label,()))
+    for impact in impacts:
         action.pose_markers.new('Impact').frame=impact
         frames.update(range(impact-6,impact+7))
     for blink in poses.BLINKS.get(label,()):
         frames.update(range(round(blink*60)-4,round(blink*60)+6))
     for i in sorted(f for f in frames if 0<=f<=end):
-        rig.set_frame(arm,poses.sample_frame(label,duration if i==end else i/60),i,prev)
+        t=duration if i==end else i/60
+        k=poses.sample_frame(label,t)
+        if garden:langit.wind(k,t,duration)
+        rig.set_frame(arm,k,i,prev)
     durations[label]=end/60
     log('Keyed '+label)
 arm.animation_data.action=bpy.data.actions['Idle']
@@ -100,8 +114,8 @@ for screen in bpy.data.screens:
             view.view_perspective='ORTHO'
 if not quick:
     bpy.context.preferences.filepaths.save_version=0
-    bpy.ops.wm.save_as_mainfile(filepath=str(base/'Arka.blend'),compress=True)
-    (base/'clips.json').write_text(json.dumps(durations,indent=2))
+    bpy.ops.wm.save_as_mainfile(filepath=str(out/'Arka.blend'),compress=True)
+    (out/'clips.json').write_text(json.dumps(durations,indent=2))
     log('saved native master')
 small=bpy.data.images.load(str(base.parent/'Arka_Albedo_2K.png'))
 for mat in materials:
@@ -112,11 +126,11 @@ for pb in arm.pose.bones:
 for driver in list(arm.animation_data.drivers):arm.animation_data.drivers.remove(driver)
 for ob in [arm]+parts:ob.select_set(True)
 bpy.context.view_layer.objects.active=arm
-opts=dict(filepath=str(base.parents[1]/'assets/arka-fajar.glb'),export_format='GLB',export_animation_mode='ACTIONS',
+opts=dict(filepath=str(base.parents[1]/'assets'/asset),export_format='GLB',export_animation_mode='ACTIONS',
           export_animations=True,export_force_sampling=False,export_morph=False,export_skins=True,export_yup=True,
           export_frame_range=False,export_optimize_animation_size=True,export_negative_frame='CROP',
           export_armature_object_remove=False,export_texcoords=True,export_image_format='AUTO',
           export_materials='EXPORT',export_cameras=False,export_lights=False,export_influence_nb=4,
-          export_leaf_bone=False,export_copyright='Arka | Silvershard • Jejak Fajar',use_selection=True)
+          export_leaf_bone=False,export_copyright='Arka | Silvershard • '+title,use_selection=True)
 bpy.ops.export_scene.gltf(**opts)
 log('done')

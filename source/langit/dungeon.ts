@@ -60,6 +60,15 @@ class Guardian extends Body {
   origin = 0
   target = 0
   slammed = false
+
+  get counter() {
+    return this.pressure >= (this.boss ? 4 : 6)
+  }
+
+  get armored() {
+    return this.counter || this.heavy && this.attack > .5
+  }
+
   constructor(boss: boolean) {
     super()
     this.boss = boss
@@ -97,6 +106,7 @@ export class Dungeon {
   elapsed = 0
   clock = 0
   move = 0
+  walk = false
   zHeld = false
   cooldowns = Object.fromEntries(skills.map(s => [s.id, 0])) as Record<Skill, number>
   streak = 0
@@ -141,12 +151,14 @@ export class Dungeon {
   }
 
   input(id: Command, dir = this.move) {
+    if (id === 'z' && this.queue && this.queue.expiry >= this.clock && this.queue.id !== 'z') return
     if (!this.over) this.queue = { id, expiry: this.clock + (id === 'jump' ? .2 : .38), dir }
   }
 
   release() {
     this.queue = null
     this.zHeld = false
+    this.walk = false
     this.move = 0
   }
 
@@ -258,12 +270,11 @@ export class Dungeon {
     f.hp -= dealt
     f.hit = .146
     const launch = id === 'rise' || id === 'ultimate'
-    const armored = f.pressure >= (f.boss ? 4 : 6) || f.heavy && f.attack > .5
-    if (!armored || launch || f.y > 0 && !f.attack) {
+    if (!f.armored || launch || f.y > 0 && !f.attack) {
       f.spawn = f.attack = 0
       f.pressure++
       f.stun = id === 'ultimate' ? 1.18 : id === 'heavy' || id === 'z4' ? .64 : .38
-      f.think = f.pressure >= (f.boss ? 4 : 6) ? 0 : .36
+      f.think = f.counter ? 0 : .36
       f.vx = dir * spec.impulse
       if (launch) {
         f.vy = id === 'rise' ? 8.32 : 6.91
@@ -292,8 +303,9 @@ export class Dungeon {
     if (!contact || this.over) return
     if (p.immune) {
       if (p.evade) {
-        p.mp = Math.min(120, p.mp + 12)
-        this.emit('evade', 'hero', p)
+        const gain = Math.min(120 - p.mp, 12)
+        p.mp += gain
+        this.emit('evade', 'hero', p, p.x, p.y, Math.round(gain))
       }
       return
     }
@@ -392,8 +404,8 @@ export class Dungeon {
         p.face = this.move
         const turning = p.clip === 'Turn' && p.phase < .085
         const landing = p.clip === 'Land' && p.phase < .085
-        if (p.grounded && !turning && !landing) p.pose('Run', true)
-        p.x = this.bounded(p.x + p.face * dt * (turning ? 1.4 : 4.4))
+        if (p.grounded && !turning && !landing) p.pose(this.walk ? 'Walk' : 'Run', true)
+        p.x = this.bounded(p.x + p.face * dt * (turning ? 1.4 : this.walk ? 1.64 : 4.4))
       } else if (p.grounded) {
         if (!f.dead && Math.abs(f.x - p.x) > .05) p.face = Math.sign(f.x - p.x)
         if (p.clip === 'Run') p.pose('Stop')
@@ -407,7 +419,7 @@ export class Dungeon {
   private guardian(dt: number) {
     const f = this.enemy, p = this.hero
     const d = p.x - f.x, dist = Math.abs(d)
-    if (f.y > 0 || f.vy) {
+    if ((f.y > 0 || f.vy) && !(f.style === 'pounce' && f.attack > .5)) {
       f.vy -= gravity * dt
       f.y = Math.max(0, f.y + f.vy * dt)
       if (f.y === 0) {
@@ -431,13 +443,16 @@ export class Dungeon {
       }
       if (last > .5 && f.attack <= .5) {
         f.y = f.vy = 0
+        if (f.style === 'pounce') this.emit('step', 'slam', f)
         this.emit('attack', 'beast', f)
         const gap = (p.x - f.x) * f.face
         const amount = f.boss ? f.heavy ? 496 : 310 : f.heavy ? 327 : 204
         this.hurt(amount, gap >= -.35 && gap <= f.reach && p.y < 1.15)
         if (f.style === 'eruption') {
+          const edge = this.bounded(f.x + f.face * 6.04)
+          const spacing = Math.min(2.12, Math.abs(edge - f.x) / 2)
           for (let i = 0; i < 3; i++) {
-            const x = f.x + f.face * (1.8 + i * 2.12)
+            const x = edge - f.face * (2 - i) * spacing
             const delay = .79 + i * .25
             this.flares.push({ x, delay })
             this.emit('mark', 'beast', f, x, 0, delay)
@@ -452,12 +467,11 @@ export class Dungeon {
     }
     f.face = Math.sign(d) || f.face
     f.think = Math.max(0, f.think - dt)
-    const counter = f.pressure >= (f.boss ? 4 : 6)
     const pounce = f.boss && dist > 3.2 && dist < 8.5
     if (!f.think && (dist < (f.boss ? 2.75 : 2.22) || pounce)) {
       f.turns++
       f.style = pounce ? 'pounce' : f.boss && f.turns % 2 === 0 ? 'eruption' : 'claw'
-      f.heavy = counter || f.style !== 'claw' || f.turns % 3 === 0
+      f.heavy = f.counter || f.style !== 'claw' || f.turns % 3 === 0
       f.origin = f.x
       f.target = pounce ? this.bounded(p.x - f.face * 1.93) : f.x
       f.reach = f.boss ? f.heavy ? 4 : 3.27 : f.heavy ? 3.15 : 2.68

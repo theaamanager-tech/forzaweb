@@ -1,78 +1,66 @@
-# Silvershard · Jejak Fajar
+# Silvershard · Taman Langit
 
-**Versi 0.2.0 · RPG aksi 3D untuk satu pemain.** Bawa Arka dari Kota Lazuardi ke tiga arena Jejak Fajar, atau pilih duel klasik di hutan Gerbang Fajar. Semua lawan dikendalikan komputer. Untuk melanjutkan pengembangan atau berpindah workspace, baca [LANJUTKAN.md](LANJUTKAN.md).
+**0.3.0 · Game aksi pedang 3D untuk satu pemain.** Kendalikan Arka dengan pedang Orison, kalahkan Serigala Embun, seberangi pulau-pulau di atas awan, lalu hadapi Sunwarden di Takhta Surya. Satu dungeon ini bisa ditamatkan dari menu hingga layar hasil tanpa akun atau layanan daring.
 
-![Arka berhadapan dengan Serigala Embun di Telaga Embun](previews/jejak-fajar.webp)
+![Pertarungan Arka di Taman Langit, direkam dari game di Chrome](previews/taman-langit.webp)
 
-## Main di PC
+## Mulai bermain
 
-1. **Ekstrak seluruh ZIP.** Masuk ke folder `silvershard` yang berisi `mainkan.cmd`, `package.json` dan `source`.
-2. Gunakan Node.js 18 atau lebih baru dan Chrome atau Edge dengan akselerasi grafis aktif. Semua aset untuk bermain sudah tersedia lokal. Tidak perlu `npm install`, Blender, atau akun.
-3. Di Windows, klik dua kali **`mainkan.cmd`**. Biarkan jendela server terbuka selama bermain. Jika browser tidak terbuka, salin alamat dari jendela itu. Untuk berhenti, tekan `Ctrl+C` di jendela server.
-4. Pilih **Petualangan** untuk mengembangkan karakter atau **Mulai Duel** (`Enter` dari menu) untuk bertarung tanpa bonus perlengkapan.
+**Punya `taman-langit.html` mandiri?** Buka langsung dengan Chrome. Model, tekstur, font, animasi dan audio Taman Langit sudah ada di dalamnya. Tidak perlu server. Mode klasik dan viewer model hanya ada di paket sumber.
 
-Alternatif lewat terminal dari folder `silvershard`:
+**Punya ZIP sumber atau checkout Git?** Ekstrak seluruh ZIP, lalu buka folder yang berisi `package.json`, `source/` dan `mainkan.cmd`. Gunakan Node.js **22.18+** dan Chrome atau Edge dengan WebGPU atau WebGL 2. Untuk bermain, tidak perlu menginstal dependensi atau Blender.
 
-```sh
-node source/serve.mjs 4187
-```
+- **Windows:** klik dua kali `mainkan.cmd`. Biarkan jendela server terbuka. Jika port 4187 sibuk, launcher mencoba port berikutnya.
+- **Terminal:** dari akar proyek, jalankan `node source/serve.mjs 4187` atau `npm start`. Buka [http://127.0.0.1:4187/](http://127.0.0.1:4187/). Jika perlu, ganti `4187` di perintah `node` dan alamat. `Ctrl+C` menghentikan server.
 
-Buka **http://127.0.0.1:4187/**. `npm start` menjalankan server yang sama. Jika port sedang dipakai, ganti `4187` dengan port kosong pada perintah dan alamat. Jangan langsung membuka `index.html` lewat `file://`.
+Jangan klik langsung `source/index.html`: versi sumber memuat modul dan model melalui HTTP. Pilih **Mulai Dungeon** atau tekan `Enter`. Tekan `H` untuk melihat panduan di dalam game.
 
-## Petualangan pertama
+## Rute pertama
 
-1. Di **Lazuardi**, pilih **Terima** pada misi **Segel Nara** sebelum berangkat. Misinya opsional, tapi kemenangan sebelum menerima misi tidak dihitung untuk misi tersebut.
-2. Coba **Jalur → Latih** pada Wira Surya untuk menambah serangan (45 koin). Di **Tempa**, bahan awal cukup untuk membuat **Sabit Bulan** (90 koin). Buka **Inventaris** (`I`) dan pilih **Pakai** untuk mengaktifkannya. Pindah jalur tidak menghapus peringkat.
-3. Pilih **Normal → Masuk Dungeon**. Kalahkan Serigala Embun di Telaga Embun, Kumbang Bara di Kawah Bara, lalu Sunwarden di Menara Fajar. Setiap perpindahan ruang memulihkan 30% HP maksimum dan 40 MP, sampai batas maksimum. Lepas tombol saat KO lalu tekan lagi di ruang berikutnya.
-4. Coba `1` untuk menerjang, `2` untuk melontarkan lawan, lalu tahan `Z` untuk menyambung di udara. Hindari serangan balik saat tanda seru muncul. Gunakan `3` saat sudah mendarat dan jurus siap.
-5. Menang di ketiga ruang memberi XP, koin, bahan dan perlengkapan. Kembali ke kota dan tekan **Klaim** untuk memperoleh Segel Nara, 75 XP dan 100 koin sekali saja. Pasang hasil jarahan di Inventaris. Jika tumbang, ulangi dari ruang pertama tanpa kehilangan barang.
+1. **Kebun Embun.** Arka mulai dengan 2.450 HP dan 120 MP. Dekati Serigala Embun (12.700 HP), tahan `Z`, lalu lepas setelah tebasan keempat. Saat dekat, tekan `2` dan segera tahan `Z` lagi untuk mengangkat lawan, menyambung di udara dan membantingnya. Jurus `3` bisa dipakai setelah mendarat.
+2. **Titian Awan.** Lari ke kanan dan lompat menjelang tepi tiap pulau. Tekan lompat sekali lagi di udara untuk menambah jarak. Jika jatuh, angin mengangkat Arka dari pulau terakhir yang dipijak. Mendarat di arena terakhir memulihkan hingga 640 HP dan 48 MP.
+3. **Takhta Surya.** Sunwarden (29.600 HP) bisa menerkam, mencakar dan memicu tiga letusan beruntun. Hindari bidang merah menjelang hantaman, lalu jauhi lingkaran yang masih menyala. Saat lawan **Tahan interupsi**, tebasan biasa masih memberi kerusakan tetapi tidak menghentikan serangannya. Coba `2` atau `R`.
 
-Tingkat **Sulit** memberi Zirah Senja; **Tantangan** memberi Bintang Jatuh. Perlengkapan hadiah yang sudah dimiliki berubah menjadi Inti Pijar. **Duel klasik** tetap terpisah: lawan Sunwarden hingga menang dua ronde tanpa pengaruh level, jalur, atau inventaris.
-
-## Membawa karakter ke komputer lain
-
-Petualangan disimpan di browser, **bukan di ZIP**. Sebelum berpindah browser, alamat, port atau perangkat, buka **Pengaturan → Ekspor karakter** dari menu utama atau kota. Simpan `silvershard-arka.json` secara terpisah. Di tempat baru, pilih **Pengaturan → Impor karakter**, periksa ringkasan lalu pilih **Ganti karakter**. Ekspor karakter lama di tujuan lebih dahulu bila masih diperlukan. Impor tidak menggabungkan dua karakter.
-
-Sistem menyimpan level, koin, barang, perlengkapan, jalur, misi dan rekor. Ruang yang sedang dimainkan dan ronde duel tidak dilanjutkan setelah muat ulang. Jika browser menolak penyimpanan, ekspor sebelum menutup tab.
+Layar hasil menampilkan jumlah penjaga yang ditaklukkan, waktu aktif dan kombo terbaik. **Main Lagi** dan **Ulangi Dungeon** mengembalikan Arka ke Kebun Embun dengan HP, MP dan jurus siap pakai. Tidak ada progres permanen atau hadiah untuk mode ini.
 
 ## Kontrol
 
-| Tombol | Aksi |
-| --- | --- |
-| `A` / `D` atau `←` / `→` | Bergerak. Tahan `C` sambil bergerak untuk berjalan pelan. |
-| `Spasi`, `W` atau `↑` | Lompat. Tekan lagi di udara untuk lompat ganda. |
-| `Shift` / `E` | Hindar ke belakang / melesat mengikuti arah gerak atau arah hadap. |
-| `Z` · Empat Arus | Tahan untuk empat tebasan beruntun. Bisa dipakai di udara. |
-| `X` · Belah Ombak | Tebasan berat dan gelombang jarak jauh (12 MP). |
-| `1` · Kilat Biru | Terjang menembus lawan, termasuk di udara (16 MP). |
-| `2` · Taring Langit | Lontarkan lawan saat sudah dekat, sambung dengan `Z` (18 MP). |
-| `3` · Gerhana Fajar | Kebal sesaat, lalu tebas area luas di depan Arka (50 MP). |
-| `Esc` / `P` · `H` | Jeda dan lanjutkan · cara bermain. `Esc` juga menutup panel atau kembali dari kota ke menu. |
-| `M` · `F` · `F3` | Suara · layar penuh jika didukung · renderer, resolusi, dan FPS. |
+| Tombol | Aksi | MP · waktu tunggu |
+| --- | --- | ---: |
+| `A` / `D` atau `←` / `→` | Lari. Tahan `C` sambil bergerak untuk berjalan. | — |
+| `Spasi`, `W` atau `↑` | Lompat. Tekan sekali lagi di udara untuk lompat ganda. | — |
+| `E` / `Shift` | Dash searah gerak atau hadap / hindar ke belakang. Bisa di udara. | — |
+| `Z` · Empat Arus | Tahan untuk kombo empat tebasan darat atau tiga tebasan udara. | Gratis |
+| `X` · Belah Ombak | Tebasan berat disusul gelombang jarak jauh. | 10 · 1,6 dtk |
+| `1` · Kilat Biru | Terjang menembus lawan, di darat atau udara. | 14 · 2,7 dtk |
+| `2` · Taring Langit | Lontarkan lawan, lalu sambung dengan `Z`. | 16 · 3,5 dtk |
+| `3` · Lotos Es | Tumbuhkan kristal es di bawah lawan. | 20 · 5 dtk |
+| `4` · Pusaran Surya | Tiga putaran pedang yang mengenai kedua sisi Arka. | 24 · 6 dtk |
+| `5` · Hujan Bintang | Tiga tombak jatuh di titik yang ditandai. | 28 · 8 dtk |
+| `R` · Gerhana Fajar | Ultimate: kebal sesaat, lalu tebas area luas di depan Arka. | 50 · 15 dtk |
+| `Esc` / `P` · `H` | Jeda atau lanjutkan · panduan. | — |
+| `M` · `F` · `F3` | Bisukan · layar penuh jika didukung · renderer dan resolusi. | — |
 
-Saat tanah memerah, lompat atau hindari cakar sebelum menghantam. Serangan biasa dan hindaran tepat waktu memulihkan mana. Sunwarden lebih cepat membalas setelah Arka memenangi satu ronde. Angka pada ikon jurus menunjukkan waktu tunggu.
+**Layar sentuh:** geser tuas di kiri sedikit untuk berjalan atau lebih jauh untuk lari. Tombol di atasnya untuk hindar dan dash. Tahan tuas sambil mengetuk panah atas atau ikon serangan di kanan. Tahan ikon `Z` untuk kombo. Posisi mendatar memberi ruang lebih luas.
 
-Di layar sentuh, gunakan tombol gerak dan ikon jurus. Gerakan dan serangan bisa disentuh bersamaan. Posisi mendatar memberi ruang lebih luas. Klik atau ketuk game agar browser mengizinkan audio.
+Mana pulih seiring waktu, saat serangan mengenai lawan, atau saat hindaran tepat waktu. Angka pada ikon menunjukkan sisa waktu tunggu. Ikon meredup bila MP kurang atau jurus hanya tersedia di tanah.
 
-## Tampilan dan pemecahan masalah
+## Tampilan, suara dan penyimpanan
 
-- **Pengaturan** tersedia dari menu utama atau saat jeda. Coba **Tinggi** terlebih dahulu. Pilih **Ringan** jika gerak tersendat; **Ultra** menaikkan batas resolusi dan meminta MSAA 4×. Kinerja bergantung pada browser, GPU dan driver.
-- Game memilih WebGPU jika tersedia, lalu mencoba WebGL 2 jika inisialisasi WebGPU gagal. Bila ada masalah gambar, buka **http://127.0.0.1:4187/?webgl**. Keduanya tetap merender arena dan karakter 3D.
-- Jika gambar tidak muncul, periksa server, akselerasi grafis, serta dukungan WebGL 2. Jika game tiba-tiba dijeda, kembalikan fokus ke tab dan pilih **Lanjutkan**.
-- Pengaturan dan karakter memakai kunci `silvershard.options` dan `silvershard.profile.v1` di `localStorage`. Jika progres terlihat kosong, periksa alamat dan port yang dipakai sebelumnya.
-- `F3` menampilkan pembacaan saat berjalan, bukan jaminan 60 FPS. Hasil uji PC tersedia di [panduan teknis](LANJUTKAN.md).
+- Game mencoba WebGPU, lalu WebGL 2. Untuk memilih WebGL 2 langsung, buka [/?webgl](http://127.0.0.1:4187/?webgl). Opsi `?touch` menampilkan kontrol sentuh di PC. Pratinjau HTML dalam `srcdoc` memakai WebGL 2.
+- **Pengaturan** tersedia dari menu utama dan jeda. Pilih **Ringan** atau turunkan resolusi bila perlu. Musik, efek suara, bisu dan guncangan kamera bisa diatur terpisah. Suara dimulai setelah interaksi. Pindah tab menjeda permainan.
+- Hanya preferensi Taman Langit yang disimpan (`silvershard.langit.options`), jika browser mengizinkan. Muat ulang memulai sesi baru. Profil Petualangan lama tidak dipakai atau ditimpa.
+- **Jejak Fajar 0.2** di menu membuka [mode klasik](http://127.0.0.1:4187/jejak-fajar.html), termasuk Lazuardi, inventaris, ekspor/impor karakter dan duel. Baca [panduan mode klasik](docs/jejak-fajar.md) untuk kontrol dan pemindahan profil.
 
-## Isi paket
+## Pengembangan
 
-| Lokasi | Isi |
-| --- | --- |
-| `source/index.html` dan `source/src/` | Game, kota, progres, pertarungan, input, HUD, audio, rendering 3D, efek dan arena. |
-| `source/assets/` | Arka Fajar, ketiga penjaga, Arka versi lama, potret dan ikon jurus. |
-| `source/art/` | Master Arka lama dan baru (`fajar/`), tekstur 4K/2K, rig, pose, skrip dan daftar klip. |
-| `collaborators/` | Master dan skrip tiga penjaga, serta tekstur awal Nara. |
-| `previews/` | Gambar referensi proyek. |
-| `source/inspect.html` | Viewer untuk memeriksa klip, tulang dan wireframe, bukan halaman game. |
-| `test/` | Jalankan `npm test` dari folder `silvershard`. |
-| `server/` | Metadata prototipe daring yang belum selesai. Tidak dibutuhkan untuk bermain, belum ada layanan login atau party. |
+```sh
+npm ci
+npm run build
+npm test
+npm run portable
+```
 
-Babylon.js 8.45.3 dan pemuat glTF disertakan di `source/vendor/` dengan lisensi Apache 2.0 dan `NOTICE.md`. Font Plus Jakarta Sans dan Cinzel disertakan dengan lisensi SIL Open Font License 1.1. Pertahankan berkas lisensi jika mendistribusikan paket. Model, animasi, tekstur dan gambar HUD berasal dari materi Silvershard; potret Arka dan ikon jurus dibuat dengan bantuan alat gambar AI. Musik dan efek suara disintesis di browser dengan Web Audio.
+`build` memeriksa TypeScript lalu memperbarui `source/play/game.js`. `portable` menghasilkan `dist/taman-langit.html`. Lihat [LANJUTKAN.md](LANJUTKAN.md) untuk peta kode, ekspor Blender, pengujian Chrome dengan keyboard/multisentuh dan pembuatan ZIP.
+
+Arka Langit, animasi, arena, penjaga dan ikon berasal dari karya proyek Silvershard. Potret Arka dan sebagian ikon lama dibuat dengan bantuan alat gambar AI. Musik dan efek disintesis lewat Web Audio. Babylon.js 8.45.3 dan loader glTF memakai Apache 2.0; Plus Jakarta Sans, Cinzel dan Barlow Condensed memakai SIL OFL 1.1. Pertahankan lisensi dan `NOTICE.md` di `source/vendor/` saat membagikan paket.
