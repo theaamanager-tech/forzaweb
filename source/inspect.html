@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silvershard · Inspeksi rig</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Jakarta;src:url(./vendor/jakarta.woff2)}
+*{box-sizing:border-box}body{margin:0;background:#142437;color:#eef9ff;font:600 15px Jakarta,system-ui}canvas{display:block;touch-action:none;width:100vw;height:100dvh;background:radial-gradient(#bfd9ec,#6384a8)}aside{position:fixed;top:22px;left:24px;max-width:80vw;background:#09172fe6;border:1px solid #65efef55;border-radius:12px;padding:16px;display:grid;gap:14px}b{font-size:17px;color:#7df4ff}small,output{font-size:12px;line-height:1.6}output{white-space:pre-line}select,button{padding:7px 12px;background:#234560;color:inherit;border:1px solid #8dc9e5;border-radius:5px}label{display:flex;gap:8px}a{color:#ffdb98}
+</style>
+</head>
+<body>
+<canvas id="viewer"></canvas>
+<aside><b>ARKA · RIG STUDY</b><output id="stats">Memuat GLB…</output><select aria-label="Klip animasi" id="clip"></select><label><input type="checkbox" id="rig"> Tampilkan tulang</label><label><input type="checkbox" id="wire"> Wireframe</label><button id="pause">Jeda</button><small>Seret untuk rotasi · Gulir untuk zoom<br><a href="./">Kembali ke arena</a></small></aside>
+<script src="vendor/babylon.js"></script>
+<script src="vendor/loaders.js"></script>
+<script type="module">
+import {boot} from './src/visual.js'
+import {actor} from './src/actor.js'
+const B=BABYLON,el=id=>document.getElementById(id)
+async function init(){
+const {scene,engine,canvas,api}=await boot(el('viewer'))
+const q=new URLSearchParams(location.search)
+scene.clearColor=new B.Color4(.52,.65,.75,1)
+const cam=new B.ArcRotateCamera('Orbit',1.18,1.46,3.18,new B.Vector3(0,1.03,.1),scene)
+cam.minZ=.02;cam.maxZ=100;cam.lowerRadiusLimit=.33;cam.upperRadiusLimit=10;cam.wheelDeltaPercentage=.075
+cam.attachControl(canvas,true);scene.activeCamera=cam
+new B.HemisphericLight('Sky',new B.Vector3(0,1,-.4),scene)
+const asset=q.get('asset')
+const who=['arka','beast','mistfang','cinderhorn'].includes(asset)?asset:'arka-fajar'
+const model=await actor(scene,who,who.startsWith('arka'))
+document.querySelector('b').textContent=who.toUpperCase()+' · RIG STUDY'
+for(const k of Object.keys(model.clips))el('clip').add(new Option(k,k))
+el('clip').value=Object.hasOwn(model.clips,q.get('clip'))?q.get('clip'):'Idle'
+let t=0,play=true,skel
+const boneTree=model.skeleton.bones
+const lines=boneTree.filter(n=>n.getParent()&&n.getTransformNode()&&n.getParent().getTransformNode()&&!/IK|Pole/.test(n.name))
+const top=new B.UtilityLayerRenderer(scene)
+top.utilityLayerScene.autoClearDepthAndStencil=true
+function draw(){
+  const dt=Math.min(.1,engine.getDeltaTime()/1000)
+  if(play)t+=dt
+  const clip=el('clip').value
+  model.sample(clip,t,dt,.06,true)
+  model.tint(0,0)
+  scene.render()
+  if(el('rig').checked){
+    const segments=lines.map(n=>[n.getParent().getTransformNode().getAbsolutePosition(),n.getTransformNode().getAbsolutePosition()])
+    skel=B.MeshBuilder.CreateLineSystem('Chain',{lines:segments,instance:skel,updatable:true},top.utilityLayerScene)
+    skel.color=new B.Color3(1,.24,.02)
+  }
+  const a=model.socket('BladeTip')
+  el('stats').textContent=`${api} · ${model.triangles.toLocaleString('id')} segitiga\n${boneTree.length} tulang · ${Object.keys(model.clips).length} klip\n${clip} · ${model.clips[clip].tracks.length} kanal`+(a?`\nUjung bilah: ${a.asArray().map(x=>x.toFixed(2)).join(' / ')}`:'')
+}
+el('wire').onchange=()=>scene.forceWireframe=el('wire').checked
+el('rig').onchange=()=>skel?.setEnabled(el('rig').checked)
+el('clip').onchange=()=>t=0
+el('pause').onclick=()=>{play=!play;el('pause').textContent=play?'Jeda':'Putar'}
+window.onresize=()=>engine.resize()
+window.study={scene,model,cam,api,pose(clip,seconds){play=false;el('clip').value=clip;t=seconds;model.sample(clip,t,.2,0,true,true)}}
+engine.runRenderLoop(draw)
+}
+init().catch(e=>{el('stats').textContent=String(e);console.error(e)})
+</script>
+</body>
+</html>

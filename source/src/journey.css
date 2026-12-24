@@ -1,0 +1,173 @@
+@media(min-aspect-ratio:1/1) and (max-width:900px){
+  .modes{font-size:1.78vw}
+  #menu .location{font-size:1.62vw}
+  #menu .guide{font-size:1.58vw}
+}
+body[data-mode="city"] .shade{background:linear-gradient(180deg,#031427c9,transparent 20%,transparent 57%,#041631cd),linear-gradient(90deg,#071a382e,transparent 46%,#05193466)}
+#city{position:absolute;inset:0;overflow:hidden auto;touch-action:pan-y;scrollbar-width:thin;padding:3.2vh 4.1vw;isolation:isolate;animation:enter .26s}
+#city svg,.resources svg,.slot svg{height:1.24em;width:1.24em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+#city h2,#stationSheet h3{font:800 2em/1.1 Cinzel,serif;margin:0}
+#city .circle svg{width:51%;height:51%}
+.city-head,.hero-name,.hero-line,.stations,.resources,.wallet,.ornament,.quest{display:flex;align-items:center}
+.city-head{position:relative;gap:1.14em;text-shadow:0 2px 6px #010d1f}
+#city .city-head h2{font-size:1.69em;letter-spacing:.024em}
+.city-head .left{transform:rotate(180deg)}
+.overline,.ornament,.entry small,#questTitle{color:var(--gold);letter-spacing:.18em;text-transform:uppercase;font-size:.66em;font-weight:800}
+.overline{display:block;margin-bottom:.3em}
+.wallet{margin-left:auto;gap:.54em;color:var(--gold);background:linear-gradient(90deg,#051b31de,#0b3053b8);border:1px solid #f7cc817a;border-radius:2em;padding:.44em 1.21em}
+.wallet b{color:#fff8e1;font-variant-numeric:tabular-nums}
+.hero-sheet{position:absolute;bottom:5.2vh;left:4.1vw;width:min(40vw,26em);text-shadow:0 2px 6px #010817}
+.hero-sheet:before{content:"";position:absolute;inset:-30% -23% -39% -45%;z-index:-1;background:radial-gradient(ellipse farthest-side at 46% 70%,#001428f7 7%,#041229ca 53%,transparent)}
+.hero-name{gap:.82em}
+#city .hero-name h2{font-size:2.36em}
+#level{font-size:.88em;padding:.13em .6em;border:1px solid #fdcc80b5;color:var(--gold);border-radius:.2em;font-weight:800;background:#0a243eb8}
+.hero-line{justify-content:space-between;color:var(--paper);font-size:.92em;margin:.3em 0}
+#xp{color:#c9f9ff;font-size:.91em;font-weight:700}
+.xp-line{height:5px;background:#061527;outline:1px solid #8eeeff57;transform:skewX(-12deg)}
+.xp-line i{display:block;height:100%;background:linear-gradient(90deg,#1cb5ef,#acffec);box-shadow:0 0 .6em #77ffff}
+#bonuses{font-size:.77em;margin:.74em 0 1.45em;color:#e1f1fd}
+.stations{gap:.66em}
+.stations button,.entry button,.quest button,#difficulty button{
+  font-weight:800;color:#fff6e8;background:linear-gradient(#18415a,#0a2237);
+  border:1px solid #ffdc965e;border-radius:.32em;font-size:.86em;text-shadow:0 2px 1px #06121d
+}
+.stations button{flex:1;padding:.69em .32em;display:flex;align-items:center;justify-content:center;gap:.54em}
+body[data-mode="duel"] #characterFiles{display:none}
+#characterFiles{border-top:1px solid #cae0f11c;padding-top:.85em}
+#characterFiles .stations button{min-height:38px}
+#fileNotice{color:var(--gold);font-size:.78em;margin:.5em 0 0}
+#compareProfiles{white-space:pre-line;color:var(--aqua)}
+.stations svg,.resources svg,.slot{color:var(--gold)}
+.stations button:hover,.entry button:enabled:hover,.quest button:enabled:hover{border-color:var(--aqua);color:var(--aqua)}
+.quest-board{
+  position:absolute;top:53%;right:5.1vw;transform:translateY(-50%);width:min(43vw,29.6em);
+  font-size:clamp(12px,min(1.85vh,1.39vw),22px)
+}
+.expedition,.quest{
+  position:relative;text-align:center;padding:1.72em 1.93em;border:1px solid #f5d197bc;
+  border-radius:.45em;background:radial-gradient(ellipse at 50% -10%,#1b5271f7,#09233dfc 52%,#051525fa);
+  box-shadow:inset 0 0 0 4px #061627,inset 0 0 0 5px #efa6415c,0 1.26em 2em -.74em #001025ad
+}
+.expedition:before,.expedition:after{content:"";position:absolute;background:linear-gradient(135deg,#fffcce,#ffca53 48%,#9e4d22 49%);width:.81em;aspect-ratio:1;border:2px solid #ffdf9c;left:50%;transform:translate(-50%,-50%) rotate(45deg);top:2px}
+.expedition:after{top:auto;bottom:2px;transform:translate(-50%,50%) rotate(45deg)}
+.ornament{gap:1em;justify-content:center;margin-bottom:.82em;letter-spacing:.36em}
+.ornament:before,.ornament:after{content:"";height:1px;width:16%;background:linear-gradient(90deg,transparent,#e5bf78)}
+.ornament:after{transform:rotate(180deg)}
+.ornament svg{color:#baffff}
+#city .expedition h2{font-size:2.28em;text-shadow:0 .08em #081326,0 0 .4em #b2ffff6b}
+#itinerary{display:flex;margin:1.35em 0;position:relative;padding:0;list-style:none}
+#itinerary:before{position:absolute;content:"";inset:2.64em 15% auto;height:3px;border-block:1px solid #ffc77f87;transform:skewX(-30deg)}
+#itinerary li{width:33.3%;display:grid;justify-items:center;gap:.62em;z-index:1}
+#itinerary img{width:5.28em;aspect-ratio:1;border-radius:50%;border:2px solid #ffda89;box-shadow:0 0 0 3px #051427,0 0 0 4px #ffcb666b;background:radial-gradient(ellipse at 10% 100%,#32ebdc,#0d4062 55%,#092138)}
+#itinerary li:nth-child(2) img{background:radial-gradient(ellipse at 10% 100%,#e3672f,#5c1a23 56%,#160e19)}
+#itinerary li:last-child img{background:radial-gradient(ellipse at 10% 100%,#ffbe4b,#993310 48%,#35122d)}
+#itinerary span{font-size:.81em;line-height:1.24;font-weight:700}
+#difficulty{display:flex;background:#010c1c99;border-radius:.38em;padding:3px;border:1px solid #b9e5f536}
+#difficulty button{padding:.55em .2em;color:#bfd3e8;font-size:.85em;flex:1;background:none;border-color:transparent}
+#difficulty button[aria-pressed=true]{border-color:#7df4ff9c;background:linear-gradient(160deg,#205d7a,#0f3954);color:#bdffff}
+#challenge,#bestRun,.quest p,#memoryOnly{font-size:.82em;line-height:1.5;color:#cce4f1;margin:1em auto}
+#challenge{max-width:27em;min-height:3em;display:grid;place-items:center}
+.expedition .primary{width:100%;font-size:1.19em}
+#bestRun{color:var(--gold);font-size:.78em;margin:1.27em 0 0}
+.quest{gap:1em;margin-top:1.1em;padding:1.04em 1.23em;text-align:left;background:linear-gradient(124deg,#0a313afc,#09182efa);box-shadow:0 .55em 1.4em #01112366;border-color:#9ccacf70}
+.quest p{margin:.32em auto 0;line-height:1.37}
+.seal{font-size:1.8em;color:#9ff7e9;transform:rotate(12deg);filter:drop-shadow(0 0 6px #0ed5eb91)}
+.seal svg{display:block}
+.quest button,.entry button{padding:.62em 1em;min-width:5.7em;margin-left:auto}
+.quest button:disabled,.entry button:disabled{cursor:default;color:#9af8db;background:none;text-shadow:none;border-color:#a4ffea45;filter:none}
+#memoryOnly{position:absolute;inset:auto 0 .35em;background:#281b24;margin:0;text-align:center;color:#ffe7b9}
+dialog:has(#stationSheet:not([hidden])){width:min(92vw,39em);padding:1.9em}
+.resources{justify-content:center;color:var(--gold);flex-wrap:wrap;gap:.5em 1em;font-size:.8em;margin:1em 0}
+.resources span{display:flex;align-items:center;gap:.32em}
+#stationList{max-height:46dvh;overflow:auto;scrollbar-width:thin;border-block:1px solid #d3b06e6b;text-align:left}
+.entry{padding:.96em .48em;display:grid;grid-template-columns:3em 1fr auto;gap:.9em;align-items:center;background:linear-gradient(90deg,#17436363,#0e263945)}
+.entry+.entry{border-top:1px solid #abd6ee35}
+.entry.selected{background:linear-gradient(120deg,#0a404dfc,#17436547)}
+.slot{height:2.65em;width:2.65em;display:grid;place-items:center;border-radius:.33em;border:1px solid currentColor;background:radial-gradient(#356477,#0a223c)}
+.slot svg{font-size:1.31em}
+.entry[data-tier="Langka"] .slot{color:#86eeff}
+.entry[data-tier="Epik"] .slot{color:#ebc0ff;background:radial-gradient(#69447c,#221739)}
+.entry[data-tier="Legenda"] .slot{color:#ffe299;background:radial-gradient(#9f5f38,#392036)}
+#stationSheet h3{font-size:1.1em;margin:.19em 0}
+.entry p{font-size:.82em;color:#befffb;line-height:1.41;margin:.21em 0}
+.entry p.lore{font-size:.76em;color:#c6d7e1}
+#stationNotice{color:var(--gold);margin:.67em 0 0;font-size:.81em}
+#stationSheet .primary{margin-top:.79em}
+#roomName{position:absolute;top:calc(var(--icon)*1.36);left:50%;translate:-50% 0;white-space:nowrap;font-size:.75em;letter-spacing:.14em;color:#ffecb8;text-shadow:0 1px 3px #020e1b;text-transform:uppercase;padding:.31em 2.34em;background:linear-gradient(90deg,transparent,#041a32d9 24% 76%,transparent)}
+#hud.journey #beast .wins{display:none}
+#hud.journey #beast .identity{justify-content:start}
+#hud.journey #enemyName{font-size:calc(var(--icon)*.208)}
+#hud.journey #beast .portrait img[src*="mistfang"]{background:radial-gradient(ellipse at 15% 90%,#3fc8d5,#143866 65%)}
+#hud .damage.crit{color:#b9fffd}
+#loot{margin:0 auto 1.38em;font-weight:700;color:#c1ffff;font-size:.93em}
+#loot p{color:var(--gold);font-weight:600;margin:.49em 0}
+body[data-mode="loading"] #hud.preload{display:block;opacity:.005;pointer-events:none}
+#hud.preload *{pointer-events:none}
+@media(min-aspect-ratio:1/1) and (max-height:650px){
+  #city{font-size:clamp(11px,2.77vh,14px);padding:2.4vh 3vw}
+  .city-head{gap:.74em}
+  #city .circle{width:2.8em;height:2.8em}
+  .quest-board{font-size:clamp(10px,2.8vh,14px);width:min(45vw,32em);right:3.2vw;top:55%}
+  .expedition{padding:1.2em 1.4em}
+  #city .expedition h2{font-size:1.88em}
+  .ornament{margin-bottom:.33em}
+  #itinerary{margin:.97em 0 .78em}
+  #itinerary img{width:4em}
+  #itinerary:before{top:2em}
+  #bestRun{display:none}
+  #challenge{margin:.61em auto}
+  .quest{padding:.64em .91em;margin-top:.82em}
+  .quest-board button{min-height:max(32px,2.95em)}
+  .hero-sheet{left:3.2vw;bottom:4vh;width:44vw}
+  .hero-sheet:before{bottom:-4vh}
+  .stations{gap:.4em}
+  .stations button{font-size:.96em;padding:1em .35em}
+  #bonuses{margin-bottom:.73em}
+  #stationList{max-height:42dvh}
+}
+@media(max-aspect-ratio:1/1){
+  #city{padding:max(12px,env(safe-area-inset-top)) 5vw 2em;display:flex;flex-direction:column;align-items:stretch}
+  #city .city-head{font-size:.86em;gap:.76em}
+  #city .circle{height:3em;width:3em}
+  #city .hero-sheet,.quest-board{position:relative;inset:auto;transform:none;width:100%;max-width:31em;margin-inline:auto}
+  #city .hero-sheet{font-size:clamp(12px,3.2vw,17px);margin-top:max(18dvh,110px)}
+  #city .hero-name h2{font-size:1.72em}
+  .hero-sheet:before{inset:-25% -5vw -30%;background:linear-gradient(transparent,#021426d6 46%,#031526da)}
+  .stations{gap:.54em}
+  .stations button{padding:.78em .38em;font-size:.92em}
+  #bonuses{margin:.53em 0 1em}
+  .quest-board{margin-top:1.2em;font-size:clamp(12px,3.39vw,17px)}
+  .expedition{padding:1.2em 1.18em}
+  .ornament{margin-bottom:.4em}
+  #city .expedition h2{font-size:1.88em}
+  #itinerary{margin:.96em 0}
+  #itinerary:before{top:2em}
+  #itinerary img{width:4.1em}
+  #challenge{margin:.54em auto}
+  #difficulty button{font-size:.91em;padding:.73em .18em}
+  .quest{padding:.84em .92em}
+  .quest button,.stations button{min-height:39px}
+  #bestRun{margin-top:.91em}
+  #memoryOnly{position:relative;margin-top:1em}
+  .entry{grid-template-columns:1fr auto;gap:.48em}
+  .slot{display:none}
+  .entry button{padding:.72em}
+  #hud.journey .identity strong,#hud.journey #enemyName{font-size:clamp(8px,2.11vw,14px)}
+  #hud.journey .wins{gap:3px}
+  #roomName{top:calc(var(--icon)*1.85);font-size:.68em;letter-spacing:.07em}
+}
+@media(max-height:410px) and (orientation:landscape){
+  #city .quest-board{position:relative;top:auto;right:auto;transform:none;margin-left:auto;margin-top:.8em;width:46vw}
+  #city .hero-sheet{bottom:auto;top:62vh}
+  #stationList{max-height:38dvh}
+  #stationSheet .primary{margin-top:.47em}
+  #roomName{font-size:10px;letter-spacing:.04em}
+}
+@media(max-height:460px) and (orientation:landscape){
+  #panel:has(#optionsSheet:not([hidden])){width:min(95vw,50em)}
+  #optionsSheet:not([hidden]){display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:2em}
+  #optionsSheet :is(h2,.eyebrow){grid-column:1/-1}
+  #optionsSheet .primary{font-size:1em;margin:0;justify-self:center}
+  body[data-mode="duel"] #optionsSheet .primary{grid-column:1/-1}
+  #characterFiles{border:0}
+}

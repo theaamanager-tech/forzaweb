@@ -1,0 +1,20 @@
+{
+  "name": "silvershard-online",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "start": "node dist/standalone.js",
+    "test": "node --test test/network.test.mjs",
+    "build": "tsc -p tsconfig.json",
+    "vendor": "node tools/vendor.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "22.13.17",
+    "@types/ws": "8.18.2",
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3",
+    "ws": "8.23.4"
+  }
+}
