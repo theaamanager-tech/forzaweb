@@ -1,5 +1,7 @@
-import { clamp, groundAt, islands, smooth } from './route.ts'
+import { chestIsland, clamp, groundAt, highRoad, islands, smooth } from './route.ts'
 import { airborne, moves, skills, type Attack, type Command, type Skill } from './moves.ts'
+import { loadout, statsOf, type Loadout } from './equipment.ts'
+import { freshProfile } from '../game/progress.ts'
 
 export type Cue = {
   event: 'step' | 'wind' | 'slash' | 'hit' | 'warn' | 'attack' | 'death' | 'evade' |
@@ -9,6 +11,7 @@ export type Cue = {
   y: number
   dir: number
   amount: number
+  seat?: number
 }
 
 class Body {
@@ -47,7 +50,7 @@ class Body {
 
 type Kind = 'mistfang' | 'cinderhorn' | 'beast'
 
-class Guardian extends Body {
+export class Guardian extends Body {
   readonly kind: Kind
   think = 2
   attack = 0
@@ -62,6 +65,7 @@ class Guardian extends Body {
   origin = 0
   target = 0
   slammed = false
+  offset = 0
 
   get boss() {
     return this.kind === 'beast'
@@ -101,7 +105,12 @@ class Guardian extends Body {
   }
 }
 
-class Swordsman extends Body {
+export class Swordsman extends Body {
+  readonly seat: number
+  readonly kit: Loadout
+  readonly stats: ReturnType<typeof statsOf>
+  readonly talent: string
+  crit = 0
   mp = 120
   jumps = 0
   immune = 0
@@ -115,16 +124,53 @@ class Swordsman extends Body {
   riposte = 0
   landing = 0
   action: { id: Attack, origin: number, travel: number, target: number, index: number } | null = null
+  move = 0
+  walk = false
+  zHeld = false
+  cooldowns = Object.fromEntries(skills.map(s => [s.id, 0])) as Record<Skill, number>
+  streak = 0
+  comboDamage = 0
+  comboEnd = 0
+  chainEnd = 0
+  chainIndex = 0
+  queue: { id: Command, expiry: number, dir: number } | null = null
+  follow: Command | null = null
+  wave: { x: number, y: number, dir: number, life: number } | null = null
+  safe = 0
+  coyote = 0
+
+  constructor(kit: Loadout, seat: number) {
+    super()
+    this.kit = kit
+    this.seat = seat
+    this.stats = statsOf(kit)
+    this.hp = this.max = this.stats.maxHp
+    this.talent = kit.rank ? kit.path : ''
+    this.x = seat ? -.85 * seat : 0
+  }
+
+  release() {
+    this.queue = this.follow = null
+    this.zHeld = false
+    this.walk = false
+    this.move = 0
+  }
 }
 
 const chain = ['z1', 'z2', 'z3', 'z4'] as const
 const aerial = ['air', 'air2', 'air3'] as const
+const flowing = ['air', 'air2', 'airPlus', 'air3'] as const
 const gravity = 17.3
 
 export class Dungeon {
-  hero = new Swordsman()
-  enemy = new Guardian('mistfang', 4.8)
+  readonly players: Swordsman[]
+  readonly local: number
+  readonly hero: Swordsman
+  enemies: Guardian[]
   readonly trial: boolean
+  readonly adventure: boolean
+  readonly total: number
+  chest = false
   defeated = 0
   rescues = 0
   dodges = 0
@@ -133,28 +179,56 @@ export class Dungeon {
   winner: 'hero' | 'beast' | null = null
   elapsed = 0
   clock = 0
-  move = 0
-  walk = false
-  zHeld = false
-  cooldowns = Object.fromEntries(skills.map(s => [s.id, 0])) as Record<Skill, number>
-  streak = 0
   best = 0
-  comboDamage = 0
   freeze = 0
-  private comboEnd = 0
-  private chainEnd = 0
-  private chainIndex = 0
-  private queue: { id: Command, expiry: number, dir: number } | null = null
-  private wave: { x: number, y: number, dir: number, life: number } | null = null
   private flares: { x: number, delay: number }[] = []
-  private safe = 0
   private finish = 0
-  private coyote = 0
   private send: (cue: Cue) => void
 
-  constructor(send: (cue: Cue) => void = () => {}, trial = false) {
+  constructor(send: (cue: Cue) => void = () => {}, trial = false, loadouts?: Loadout[], local = 0) {
     this.send = send
     this.trial = trial
+    this.adventure = !!loadouts
+    this.players = (loadouts ?? [loadout(freshProfile())]).map((kit, i) => new Swordsman(kit, i))
+    this.local = local
+    this.hero = this.players[local]
+    this.enemies = this.adventure ? [6250, 3450, 3450].map((hp, i) => {
+      const wolf = this.spawn('mistfang', 4.5 + i * 1.84, hp)
+      wolf.think += i * .54
+      wolf.offset = [0, -.46, .43][i]
+      return wolf
+    }) : [new Guardian('mistfang', 4.8)]
+    this.total = this.enemies.length + (trial ? 2 : 1)
+  }
+
+  private spawn(kind: Kind, x: number, hp?: number) {
+    const foe = new Guardian(kind, x, this.trial)
+    foe.max = foe.hp = Math.round((hp ?? foe.max) * (1 + (this.players.length - 1) * .6))
+    return foe
+  }
+
+  targetOf(p: Swordsman) {
+    let target = this.enemies[0]
+    for (const f of this.enemies) {
+      if (target.dead ? !f.dead || f.phase < target.phase : !f.dead && Math.abs(f.x - p.x) < Math.abs(target.x - p.x)) target = f
+    }
+    return target
+  }
+
+  get enemy() { return this.targetOf(this.hero) }
+  get move() { return this.hero.move }
+  set move(value: number) { this.hero.move = value }
+  get walk() { return this.hero.walk }
+  set walk(value: boolean) { this.hero.walk = value }
+  get zHeld() { return this.hero.zHeld }
+  set zHeld(value: boolean) { this.hero.zHeld = value }
+  get cooldowns() { return this.hero.cooldowns }
+  get comboDamage() { return this.hero.comboDamage }
+  get streak() { return this.hero.streak }
+
+  get branch() {
+    const p = this.hero
+    return p.grounded && p.chainEnd >= this.clock && (p.chainIndex % 4 === 2 || p.chainIndex % 4 === 1 && p.queue?.id === 'z')
   }
 
   get enemyVisible() {
@@ -162,7 +236,7 @@ export class Dungeon {
   }
 
   get over() {
-    return this.hero.dead || this.enemy.dead && this.enemy.boss
+    return this.players.every(p => p.dead) || this.enemies[0].dead && this.enemies[0].boss
   }
 
   get furious() {
@@ -170,7 +244,7 @@ export class Dungeon {
   }
 
   get beetleSpawn() {
-    return this.hero.x < 3.3 ? 8.8 : -2.6
+    return (this.players.find(p => !p.dead) ?? this.players[0]).x < 3.3 ? 8.8 : -2.6
   }
 
   get eruptionEnd() {
@@ -187,7 +261,7 @@ export class Dungeon {
     if (this.room !== 1 || p.grounded || p.evade || p.action) return
     let soonest = Infinity
     let point
-    for (const island of islands) {
+    for (const island of this.adventure ? highRoad : islands) {
       const speed2 = p.vy * p.vy + 2 * gravity * (p.y - island.top)
       if (speed2 < 0) continue
       const time = (p.vy + Math.sqrt(speed2)) / gravity
@@ -203,13 +277,13 @@ export class Dungeon {
 
   get rank() {
     if (this.winner !== 'hero') return '—'
-    const score = Number(!this.rescues) + Number(this.damageTaken <= 850) +
+    const score = Number(!this.rescues) + Number(this.damageTaken <= 850 * this.players.length) +
       Number(this.best >= 12) + Number(this.elapsed <= (this.trial ? 80 : 55))
     return ['C', 'C', 'B', 'A', 'S'][score]
   }
 
   get comboLife() {
-    return clamp((this.comboEnd - this.clock) / 2.2, 0, 1)
+    return clamp((this.hero.comboEnd - this.clock) / 2.2, 0, 1)
   }
 
   get limits() {
@@ -222,27 +296,34 @@ export class Dungeon {
     return clamp(x, left, right)
   }
 
-  private emit(event: Cue['event'], skill: string, actor: Body, x = actor.x, y = actor.y, amount = 0, dir = actor.face) {
-    this.send({ event, skill, x, y, dir, amount })
+  private emit(event: Cue['event'], skill: string, actor: Body, x = actor.x, y = actor.y, amount = 0, dir = actor.face,
+               seat = actor instanceof Swordsman ? actor.seat : undefined) {
+    this.send({ event, skill, x, y, dir, amount, seat })
   }
 
-  input(id: Command, dir = this.move) {
-    if (id === 'z' && this.queue && this.queue.expiry >= this.clock && this.queue.id !== 'z') return
-    if (!this.over) this.queue = { id, expiry: this.clock + (id === 'jump' ? .2 : .38), dir }
+  input(id: Command, dir = this.move, p = this.hero) {
+    if (this.over || p.dead) return
+    if (p.queue && p.queue.expiry >= this.clock) {
+      if (id === 'z' && p.queue.id !== 'z') return
+      if ((id === 'heavy' || id === 'lift') && p.queue.id === 'z' && p.chainIndex % 4 === 1 && p.chainEnd >= this.clock) {
+        p.follow = id
+        return
+      }
+    }
+    p.follow = null
+    p.queue = { id, expiry: this.clock + (id === 'jump' ? .2 : .38), dir }
   }
 
   release() {
-    this.queue = null
-    this.zHeld = false
-    this.walk = false
-    this.move = 0
+    this.hero.release()
   }
 
-  private act() {
-    const p = this.hero, f = this.enemy
-    if (p.stun || p.evade || this.over) return
-    if (this.queue && this.queue.expiry < this.clock) this.queue = null
-    const id = this.queue?.id ?? (this.zHeld ? 'z' : null)
+  private act(p: Swordsman) {
+    if (p.dead || p.stun || p.evade || this.over) return
+    const f = this.targetOf(p)
+    if (p.queue && p.queue.expiry < this.clock) p.queue = p.follow = null
+    const up = p.queue?.id === 'lift'
+    const id = p.queue?.id === 'lift' ? 'heavy' : p.queue?.id ?? (p.zHeld ? 'z' : null)
     if (!id) return
     if (p.action) {
       const { cancel, hits } = moves[p.action.id]
@@ -254,8 +335,9 @@ export class Dungeon {
     if ((id === 'dodge' || id === 'step') && p.mobility > 0 && p.mobility <= .09) return
     if (!p.grounded && p.vy < 0 && p.y >= p.floor && p.y - p.floor < .5 &&
         id !== 'jump' && id !== 'step' && id !== 'dodge' && !airborne(id)) return
-    const dir = this.queue?.dir || this.move
-    this.queue = null
+    const dir = p.queue?.dir || p.move
+    const follow = p.follow
+    p.queue = p.follow = null
     const gap = f.x - p.x
     const face = f.dead || Math.abs(gap) > 8 ? dir || p.face : Math.sign(gap) || p.face
     if (id === 'jump') {
@@ -282,35 +364,41 @@ export class Dungeon {
       return
     }
     const slot = skills.find(s => s.id === id)!
-    if (this.cooldowns[id] > 0) return this.emit('wait', id, p)
+    if (p.cooldowns[id] > 0) return this.emit('wait', id, p)
     if (slot.cost > p.mp) return this.emit('dry', id, p)
     if (!p.grounded && !airborne(id)) return this.emit('ground', id, p)
     let strike: Attack
     if (id === 'heavy' && !p.grounded) {
       strike = 'plunge'
-      p.vy = p.air === 3 ? 0 : 1.25
-      this.chainIndex = 0
+      p.vy = p.action?.id === 'air3' ? 0 : 1.25
+      p.chainIndex = 0
+    } else if (id === 'heavy' && p.chainIndex % 4 === 2 && p.chainEnd >= this.clock) {
+      strike = up ? 'lift' : 'sweep'
+      p.chainIndex = 0
     } else if (id === 'z' && !p.grounded) {
-      if (p.air >= aerial.length) return
-      strike = aerial[p.air++]
-      p.vy = p.air === 3 ? -.25 : Math.max(3.31, p.vy * .75)
+      const series = p.talent === 'arus' ? flowing : aerial
+      if (p.air >= series.length) return
+      strike = series[p.air++]
+      p.vy = strike === 'air3' ? -.25 : Math.max(3.31, p.vy * .75)
     } else if (id === 'z' && p.riposte && !f.dead && Math.abs(gap) < 6.4) {
       strike = 'riposte'
-      p.riposte = this.chainIndex = 0
+      p.riposte = p.chainIndex = 0
     } else if (id === 'z') {
-      if (this.clock > this.chainEnd) this.chainIndex = 0
-      strike = chain[this.chainIndex++ % chain.length]
-      this.chainEnd = this.clock + .97
+      if (this.clock > p.chainEnd) p.chainIndex = 0
+      strike = chain[p.chainIndex++ % chain.length]
+      p.chainEnd = this.clock + .97
+      if (strike === 'z2' && follow) p.queue = { id: follow, expiry: this.clock + .44, dir }
     } else {
       strike = id
-      this.chainIndex = 0
+      p.chainIndex = 0
     }
     const spec = moves[strike]
-    this.cooldowns[id] = slot.cd
+    p.cooldowns[id] = slot.cd
     p.mp -= slot.cost
     p.speed = 0
     p.face = face
-    p.immune = strike === 'ultimate' ? 1.33 : strike === 'riposte' ? .56 : strike === 'dash' || strike === 'rise' ? .35 : 0
+    p.immune = strike === 'ultimate' ? 1.33 : strike === 'riposte' ? .56 :
+      strike === 'dash' || strike === 'rise' || strike === 'lift' ? .35 : 0
     const distance = f.dead ? Infinity : Math.abs(gap)
     const space = f.boss ? 2.03 : f.beetle ? 1.84 : 1.59
     const travel = strike === 'dash' ? Math.min(6.5, distance + space) :
@@ -321,8 +409,8 @@ export class Dungeon {
     this.emit('wind', strike, p, strike === 'starfall' || strike === 'bloom' ? target : p.x)
   }
 
-  private swing() {
-    const p = this.hero, f = this.enemy, a = p.action!
+  private swing(p: Swordsman) {
+    const a = p.action!
     if (a.id === 'plunge' && !p.grounded && p.phase >= .15) {
       p.vy = -15
       p.phase = Math.min(p.phase, .235)
@@ -335,20 +423,25 @@ export class Dungeon {
     if (t + 1e-6 >= spec.hits[a.index] && (id !== 'plunge' || p.grounded)) {
       const aimed = id === 'bloom' || id === 'starfall'
       this.emit('slash', id, p, aimed ? a.target : p.x, p.y, a.index++)
-      if (id === 'heavy') this.wave = { x: p.x + side * 1.1, y: p.y + .92, dir: side, life: .72 }
-      if (id === 'rise') {
+      if (id === 'heavy') p.wave = { x: p.x + side * 1.1, y: p.y + .92, dir: side, life: .72 }
+      const launcher = id === 'rise' || id === 'lift'
+      if (launcher) {
         p.vy = 7.24
         p.jumps = 1
         p.grounded = false
       }
-      const x = (f.x - p.x) * side, dy = f.y - p.y
-      const pad = f.boss ? .92 : .57
-      const vertical = id === 'ultimate' || aimed ? 4.5 : id === 'rise' || id === 'plunge' || id.startsWith('air') ? 2.12 : 1.34
-      const within = aimed ? Math.abs(f.x - a.target) < 1.57 + pad :
-        id === 'solstice' || id === 'plunge' ? Math.abs(x) < spec.reach + pad :
-        id === 'dash' ? (f.x - a.origin) * side >= -.25 && (f.x - a.origin) * side <= a.travel + pad :
-        x >= -.45 && x <= spec.reach + pad
-      if (within && Math.abs(dy) < vertical) this.hit(id, Math.sign(f.x - p.x) || side)
+      const vertical = id === 'ultimate' || aimed ? 4.5 : launcher || id === 'plunge' || id.startsWith('air') ? 2.12 : 1.34
+      const single = id === 'lift' || id === 'riposte' ? this.targetOf(p) : null
+      for (const f of this.enemies) {
+        if (f.dead || single && f !== single) continue
+        const x = (f.x - p.x) * side, dy = f.y - p.y
+        const pad = f.boss ? .92 : .57
+        const within = aimed ? Math.abs(f.x - a.target) < 1.57 + pad :
+          id === 'solstice' || id === 'plunge' || id === 'sweep' ? Math.abs(x) < spec.reach + pad :
+          id === 'dash' ? (f.x - a.origin) * side >= -.25 && (f.x - a.origin) * side <= a.travel + pad :
+          x >= -.45 && x <= spec.reach + pad
+        if (within && Math.abs(dy) < vertical) this.hit(p, f, id, Math.sign(f.x - p.x) || side)
+      }
     }
     if (p.phase >= spec.end) {
       p.action = null
@@ -357,23 +450,27 @@ export class Dungeon {
     }
   }
 
-  private hit(id: Attack | 'wave', dir: number) {
-    const f = this.enemy, p = this.hero
+  private hit(p: Swordsman, f: Guardian, id: Attack | 'wave', dir: number) {
     if (f.dead || f.spawn > .5 || p.dead) return
     const spec = id === 'wave' ? { damage: 840, impulse: 1.93, stop: .041 } : moves[id]
-    const dealt = Math.min(f.hp, spec.damage)
+    const finisher = p.talent === 'surya' && (id === 'z4' || id === 'sweep' || id === 'ultimate')
+    p.crit += p.stats.crit
+    const critical = p.crit >= 1 - 1e-8
+    if (critical) p.crit -= 1
+    const power = p.stats.power * (finisher ? 1.18 : 1) * (critical ? 1.5 : 1)
+    const dealt = Math.min(f.hp, Math.round(spec.damage * power))
     const wasFurious = this.furious
     f.hp -= dealt
     f.hit = .146
-    const launch = id === 'rise' || id === 'ultimate'
+    const launch = id === 'rise' || id === 'lift' || id === 'ultimate'
     if (!f.armored || launch || id === 'riposte' || f.y > 0 && !f.attack) {
       f.spawn = f.attack = 0
       f.pressure++
-      f.stun = id === 'heavy' || id === 'z4' || id === 'riposte' || id === 'plunge' ? .64 : .38
+      f.stun = id === 'heavy' || id === 'z4' || id === 'riposte' || id === 'plunge' || id === 'sweep' ? .64 : .38
       f.think = f.counter ? 0 : .36
       f.vx = dir * spec.impulse
       if (launch) {
-        f.vy = id === 'rise' ? 8.32 : 6.91
+        f.vy = id === 'ultimate' ? 6.91 : 8.32
         f.stun = 1.03
       }
       if (id.startsWith('air')) {
@@ -381,23 +478,23 @@ export class Dungeon {
         f.slammed = id === 'air3'
         f.stun = .61
       }
-      if (id === 'z4' || id === 'bloom' || id === 'plunge') f.vy = id === 'bloom' ? 4.8 : 2.8
+      if (id === 'z4' || id === 'bloom' || id === 'plunge' || id === 'sweep') f.vy = id === 'bloom' ? 4.8 : 2.8
       f.pose(launch || id === 'air3' ? 'Launch' : 'Hit', false, true)
     }
-    this.streak++
-    this.best = Math.max(this.best, this.streak)
-    this.comboDamage += dealt
-    this.comboEnd = this.clock + 2.2
-    this.freeze = Math.max(this.freeze, spec.stop)
+    p.streak++
+    this.best = Math.max(this.best, p.streak)
+    p.comboDamage += dealt
+    p.comboEnd = this.clock + 2.2
+    this.freeze = Math.max(this.freeze, spec.stop / Math.sqrt(this.players.length))
     p.mp = Math.min(120, p.mp + (id.startsWith('z') || id.startsWith('air') || id === 'riposte' ? 6 : 1))
-    this.emit('hit', id, f, f.x - dir * (f.boss ? .73 : .5), f.y + (f.boss ? 1.27 : .93), dealt, dir)
+    if (id === 'riposte' && p.talent === 'astral') p.hp = Math.min(p.max, p.hp + Math.ceil(p.max * .05))
+    this.emit('hit', id, f, f.x - dir * (f.boss ? .73 : .5), f.y + (f.boss ? 1.27 : .93), dealt, dir, p.seat)
     if (!wasFurious && this.furious) this.emit('rage', 'beast', f)
     if (!f.hp) this.knockout(f)
   }
 
-  private hurt(amount: number, contact: boolean) {
-    const p = this.hero, f = this.enemy
-    if (!contact || this.over) return
+  private hurt(p: Swordsman, f: Guardian, amount: number) {
+    if (p.dead || this.over) return
     if (p.immune) {
       if (p.evade) {
         const gain = Math.min(120 - p.mp, 12)
@@ -410,7 +507,7 @@ export class Dungeon {
       return
     }
     const heavy = amount >= 425
-    const damage = Math.min(amount, p.hp)
+    const damage = Math.min(p.talent === 'astral' ? Math.round(amount * .88) : amount, p.hp)
     this.damageTaken += damage
     p.hp -= damage
     p.speed = p.riposte = 0
@@ -423,42 +520,56 @@ export class Dungeon {
     p.vx = f.face * (heavy ? 6.48 : 2.8)
     p.pose(heavy ? 'Knockback' : 'Hit', false, true)
     this.freeze = .065
-    this.streak = this.comboDamage = this.chainIndex = 0
+    p.streak = p.comboDamage = p.chainIndex = 0
     this.emit('hit', 'beast', p, p.x, p.y + 1.04, damage, f.face)
     if (!p.hp) this.knockout(p)
   }
 
-  private knockout(down: Body) {
+  private knockout(down: Guardian | Swordsman) {
     down.stun = down.vy = 0
     down.dead = true
     down.pose('Death', false, true)
-    this.enemy.attack = 0
+    if (down instanceof Guardian) {
+      down.attack = 0
+      this.defeated++
+      this.emit('death', 'beast', down)
+      if (this.enemies.some(f => !f.dead)) return
+    } else {
+      down.release()
+      down.wave = down.action = null
+      this.emit('death', 'hero', down)
+      if (!this.over) return
+      for (const f of this.enemies) f.attack = 0
+    }
     this.flares.length = 0
-    this.wave = null
-    if (down === this.enemy) this.defeated++
-    this.emit('death', down === this.hero ? 'hero' : 'beast', down)
+    for (const p of this.players) p.wave = null
     if (this.over) {
       this.finish = 2.15
-      this.release()
-    } else if (this.trial && this.defeated === 1) {
-      this.emit('round', 'reinforcement', this.hero)
+      for (const p of this.players) p.release()
+    } else if (this.trial && down instanceof Guardian && !down.beetle) {
+      this.emit('round', 'reinforcement', down)
     } else {
       this.room = 1
-      this.emit('round', 'crossing', this.hero)
+      this.emit('round', 'crossing', down)
     }
   }
 
-  private platform(dt: number) {
-    const p = this.hero
-    const on = groundAt(p.x)
-    p.floor = on < 0 ? -8 : islands[on].top
+  private platform(p: Swordsman, dt: number) {
+    let on = groundAt(p.x)
+    if (this.adventure && this.room === 1) {
+      for (let i = islands.length; i < highRoad.length; i++) {
+        const ridge = highRoad[i]
+        if (p.y >= ridge.top - .01 && p.x >= ridge.left - .12 && p.x <= ridge.right + .12) on = i
+      }
+    }
+    p.floor = on < 0 ? -8 : highRoad[on].top
     if (p.grounded && p.y > p.floor + .001) {
       p.grounded = false
-      this.coyote = .096
+      p.coyote = .096
     }
     if (!p.grounded) {
-      this.coyote = Math.max(0, this.coyote - dt)
-      if (!this.coyote && !p.jumps) p.jumps = 1
+      p.coyote = Math.max(0, p.coyote - dt)
+      if (!p.coyote && !p.jumps) p.jumps = 1
       const prev = p.y
       if (!(p.clip === 'Dash' && p.evade > .16)) p.vy -= gravity * dt
       p.y += p.vy * dt
@@ -472,8 +583,8 @@ export class Dungeon {
       }
       if (p.y < -1.05) {
         this.rescues++
-        const ledge = islands[this.safe]
-        p.x = this.safe === 0 ? ledge.right - 1.6 : (ledge.left + ledge.right) * .5
+        const ledge = highRoad[p.safe]
+        p.x = p.safe === 0 ? ledge.right - 1.6 : (ledge.left + ledge.right) * .5
         p.y = p.floor = ledge.top
         p.vy = 8.9
         p.jumps = 1
@@ -484,19 +595,34 @@ export class Dungeon {
       }
     }
     if (!p.grounded) return
-    if (on >= 0) this.safe = on
-    if (this.room === 1 && p.x >= 28.9) {
+    if (on >= 0) p.safe = on
+    if (on === chestIsland && !this.chest && !p.dead) {
+      this.chest = true
+      this.emit('round', 'chest', p)
+    }
+    if (this.room === 1 && p.x >= 28.9 && !p.dead) {
       this.room = 2
-      p.mp = Math.min(120, p.mp + 48)
-      p.hp = Math.min(p.max, p.hp + 640)
-      this.enemy = new Guardian('beast', 35.5, this.trial)
+      for (const ally of this.players) {
+        if (ally !== p) {
+          ally.x = 29.15 + ally.seat * .45
+          ally.y = ally.floor = ally.speed = ally.vx = ally.vy = 0
+          ally.action = null
+          ally.jumps = ally.air = ally.evade = 0
+          ally.grounded = true
+          ally.dead = false
+          ally.pose('Idle', true)
+        }
+        ally.mp = Math.min(120, ally.mp + 48)
+        ally.hp = Math.min(ally.max, ally.hp + 640)
+      }
+      this.enemies = [this.spawn('beast', 35.5)]
       this.emit('round', 'boss', this.enemy)
     }
   }
 
-  private locomotion(dt: number) {
-    const p = this.hero, f = this.enemy
-    const target = this.move * (this.walk ? 1.64 : 4.4)
+  private locomotion(p: Swordsman, dt: number) {
+    const f = this.targetOf(p)
+    const target = p.move * (p.walk ? 1.64 : 4.4)
     const rate = !target ? 62 : target * p.speed < 0 ? 85 : p.grounded ? 48 : 41
     const previous = p.speed
     p.speed += clamp(target - p.speed, -rate * dt, rate * dt)
@@ -512,42 +638,41 @@ export class Dungeon {
     }
     p.x = this.bounded(start + distance)
     if (p.x === start && distance) p.speed = 0
-    if (this.move) {
-      if (p.face !== this.move && p.grounded) p.pose('Turn', false, true)
-      p.face = this.move
+    if (p.move) {
+      if (p.face !== p.move && p.grounded) p.pose('Turn', false, true)
+      p.face = p.move
     }
     if (!p.grounded) {
       if (p.vy < 0) p.pose('Fall', true)
       return
     }
-    if (this.move && start !== p.x) {
+    if (p.move && start !== p.x) {
       if (p.clip === 'Turn' && p.phase < .115 || p.clip === 'Land' && p.phase < .106) return
-      const clip = this.walk ? 'Walk' : 'Run'
+      const clip = p.walk ? 'Walk' : 'Run'
       if (p.clip !== clip) {
         const cold = p.clip === 'Idle' || p.clip === 'Stop'
-        p.startRun = !this.walk && cold ? .192 : 0
+        p.startRun = !p.walk && cold ? .192 : 0
         if (cold) p.stride = 0
         p.pose(clip, true)
       }
       if (p.phase < p.startRun) return
       const last = p.stride
-      p.stride = (last + Math.abs(p.x - start) / (this.walk ? 1.41 : 2.58)) % 1
+      p.stride = (last + Math.abs(p.x - start) / (p.walk ? 1.41 : 2.58)) % 1
       if (Math.floor(last * 2) !== Math.floor(p.stride * 2)) {
-        this.emit('step', this.walk ? 'walk' : 'run', p, p.x + p.face * .26)
+        this.emit('step', p.walk ? 'walk' : 'run', p, p.x + p.face * .26)
       }
     } else {
-      if (!f.dead && !this.move && Math.abs(f.x - p.x) > .05 && !p.speed) p.face = Math.sign(f.x - p.x)
+      if (!f.dead && !p.move && Math.abs(f.x - p.x) > .05 && !p.speed) p.face = Math.sign(f.x - p.x)
       if (p.clip === 'Run') p.pose('Stop')
       else if (!(p.clip === 'Stop' && p.phase < .29 || p.clip === 'Land' && p.phase < .25)) p.pose('Idle', true)
     }
   }
 
-  private player(dt: number) {
-    const p = this.hero
+  private player(p: Swordsman, dt: number) {
     if (p.dead || p.stun) {
       p.x = this.bounded(p.x + p.vx * dt)
       p.vx *= Math.exp(-5 * dt)
-    } else if (p.action) this.swing()
+    } else if (p.action) this.swing(p)
     else if (p.evade) {
       const dash = p.clip === 'Dash'
       const duration = dash ? .30 : .40
@@ -557,8 +682,8 @@ export class Dungeon {
       p.x = this.bounded(p.x + p.evadeDir * distance)
     } else if (this.over && p.grounded) {
       p.pose('Victory')
-    } else this.locomotion(dt)
-    this.platform(dt)
+    } else this.locomotion(p, dt)
+    this.platform(p, dt)
   }
 
   private eruption(f: Guardian) {
@@ -573,8 +698,11 @@ export class Dungeon {
     }
   }
 
-  private guardian(dt: number) {
-    const f = this.enemy, p = this.hero
+  private guardian(f: Guardian, dt: number) {
+    let p = this.players[0]
+    for (const candidate of this.players) {
+      if (!candidate.dead && (p.dead || Math.abs(candidate.x - f.x) < Math.abs(p.x - f.x))) p = candidate
+    }
     const d = p.x - f.x, dist = Math.abs(d)
     if ((f.y > 0 || f.vy) && !(f.style === 'pounce' && f.attack > .5)) {
       f.vy -= gravity * dt
@@ -587,12 +715,6 @@ export class Dungeon {
     }
     f.x = this.bounded(f.x + f.vx * dt)
     f.vx *= Math.exp(-6.7 * dt)
-    if (f.dead && this.room === 0 && this.trial && f.phase >= 1.45) {
-      this.enemy = new Guardian('cinderhorn', this.beetleSpawn)
-      this.enemy.face = Math.sign(p.x - this.enemy.x)
-      this.emit('round', 'cinderhorn', this.enemy)
-      return
-    }
     if (f.dead || p.dead) return
     if (f.spawn) { f.spawn = Math.max(0, f.spawn - dt); return }
     if (f.stun || f.y > 0 && !f.attack) return
@@ -608,10 +730,12 @@ export class Dungeon {
         f.y = f.vy = 0
         if (f.style === 'pounce') this.emit('step', 'slam', f)
         this.emit('attack', 'beast', f)
-        const gap = (p.x - f.x) * f.face
         const amount = f.boss ? f.heavy ? 496 : 310 : f.beetle ? f.heavy ? 410 : 265 : f.heavy ? 327 : 204
-        this.hurt(amount, gap >= -.35 && gap <= f.reach && p.y < 1.15)
-        if (!p.dead && f.style === 'eruption') this.eruption(f)
+        for (const target of this.players) {
+          const gap = (target.x - f.x) * f.face
+          if (gap >= -.35 && gap <= f.reach && target.y < 1.15) this.hurt(target, f, amount)
+        }
+        if (!this.over && f.style === 'eruption') this.eruption(f)
       }
       if (!f.attack) {
         f.pressure = 0
@@ -642,26 +766,19 @@ export class Dungeon {
     } else f.pose('Idle', true)
   }
 
-  private collisions(dt: number) {
-    const p = this.hero, f = this.enemy
-    if (this.over) return
-    const w = this.wave
+  private contacts(p: Swordsman, dt: number) {
+    if (p.dead) return
+    const w = p.wave
     if (w) {
       w.x += dt * w.dir * 11
       w.life -= dt
-      if (!f.dead && Math.abs(w.x - f.x) < .98 && Math.abs(f.y + .85 - w.y) < 1.68 && f.spawn <= .5) {
-        this.hit('wave', w.dir)
-        this.wave = null
-      } else if (w.life <= 0) this.wave = null
+      const foe = this.enemies.find(f => !f.dead && Math.abs(w.x - f.x) < .98 && Math.abs(f.y + .85 - w.y) < 1.68 && f.spawn <= .5)
+      if (foe) {
+        this.hit(p, foe, 'wave', w.dir)
+        p.wave = null
+      } else if (w.life <= 0) p.wave = null
     }
-    for (const flare of this.flares) {
-      flare.delay -= dt
-      if (flare.delay <= 0) {
-        this.emit('flare', 'beast', f, flare.x)
-        this.hurt(310, Math.abs(p.x - flare.x) < .94 && p.y < 2.08)
-      }
-    }
-    if (this.flares.length && this.flares[0].delay <= 0) this.flares.shift()
+    const f = this.targetOf(p)
     if (this.over || f.dead || p.evade || p.action?.id === 'dash' || p.y > 1.12 || f.y > 1.12) return
     const gap = f.x - p.x
     const overlap = f.clearance - Math.abs(gap)
@@ -671,6 +788,54 @@ export class Dungeon {
     f.x = this.bounded(f.x + next - p.x + delta)
     if (p.action) p.action.origin += next - p.x
     p.x = next
+  }
+
+  private collisions(dt: number) {
+    if (this.over) return
+    for (let i = 0; i < this.enemies.length; i++) {
+      const a = this.enemies[i]
+      if (a.dead || a.y > .8) continue
+      for (let j = i + 1; j < this.enemies.length; j++) {
+        const b = this.enemies[j]
+        if (b.dead || b.y > .8) continue
+        const distance = b.x - a.x
+        if (Math.abs(distance) >= 1.12) continue
+        const shift = Math.min(dt * 4, (1.12 - Math.abs(distance)) * .5) * (Math.sign(distance) || 1)
+        a.x = this.bounded(a.x - shift)
+        b.x = this.bounded(b.x + shift)
+      }
+    }
+    for (const p of this.players) this.contacts(p, dt)
+    const f = this.enemies[0]
+    for (const flare of this.flares) {
+      flare.delay -= dt
+      if (flare.delay <= 0) {
+        this.emit('flare', 'beast', f, flare.x)
+        for (const p of this.players) {
+          if (Math.abs(p.x - flare.x) < .94 && p.y < 2.08) this.hurt(p, f, 310)
+        }
+      }
+    }
+    if (this.flares.length && this.flares[0].delay <= 0) this.flares.shift()
+    if (this.trial && this.room === 0 && !this.over && this.enemies.every(foe => foe.dead && foe.phase >= 1.45)) {
+      const beetle = this.spawn('cinderhorn', this.beetleSpawn)
+      beetle.face = Math.sign(this.players.find(p => !p.dead)!.x - beetle.x)
+      this.enemies = [beetle]
+      this.emit('round', 'cinderhorn', beetle)
+    }
+  }
+
+  private tickPlayer(p: Swordsman, step: number) {
+    for (const { id } of skills) p.cooldowns[id] = Math.max(0, p.cooldowns[id] - step)
+    p.mp = Math.min(120, p.mp + step * 6.4 * p.stats.regen)
+    p.mobility = Math.max(0, p.mobility - step)
+    p.riposte = Math.max(0, p.riposte - step)
+    p.immune = Math.max(0, p.immune - step)
+    p.tick(step)
+    if (p.action?.id === 'riposte') p.phase += step * 1.5
+    if (p.comboEnd < this.clock) p.streak = p.comboDamage = 0
+    this.act(p)
+    this.player(p, step)
   }
 
   update(dt: number) {
@@ -685,25 +850,15 @@ export class Dungeon {
       }
       advanced += step
       this.clock += step
-      const p = this.hero
-      for (const { id } of skills) this.cooldowns[id] = Math.max(0, this.cooldowns[id] - step)
-      p.mp = Math.min(120, p.mp + step * 6.4)
-      p.mobility = Math.max(0, p.mobility - step)
-      p.riposte = Math.max(0, p.riposte - step)
-      p.immune = Math.max(0, p.immune - step)
-      p.tick(step)
-      if (p.action?.id === 'riposte') p.phase += step * 1.5
-      this.enemy.tick(step)
-      if (this.comboEnd < this.clock) this.streak = this.comboDamage = 0
-      this.act()
-      this.player(step)
-      this.guardian(step)
+      for (const f of this.enemies) f.tick(step)
+      for (const p of this.players) this.tickPlayer(p, step)
+      for (const f of this.enemies) this.guardian(f, step)
       this.collisions(step)
       if (this.finish) {
         this.finish -= step
         if (this.finish <= 0) {
-          this.winner = p.dead ? 'beast' : 'hero'
-          this.emit(p.dead ? 'loss' : 'win', 'hero', p)
+          this.winner = this.enemies[0].boss && this.enemies[0].dead ? 'hero' : 'beast'
+          this.emit(this.winner === 'hero' ? 'win' : 'loss', 'hero', this.players[0])
         }
       }
     }

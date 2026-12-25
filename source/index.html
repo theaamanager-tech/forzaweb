@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1b35">
-  <title>Silvershard · Taman Langit</title>
+  <title>Silvershard · Lazuardi dan Taman Langit</title>
   <link rel="icon" href="./assets/shard.svg">
   <link rel="preload" href="./vendor/cinzel.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./vendor/jakarta.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./langit/game.css">
+  <link rel="stylesheet" href="./langit/lazuardi.css">
   <script defer src="./vendor/babylon.js"></script>
   <script defer src="./vendor/loaders.js"></script>
   <script type="module" src="./play/game.js"></script>
@@ -30,6 +31,15 @@
     <symbol id="play" viewBox="0 0 24 24"><path d="M6 3 20 12 6 21Z" fill="currentColor"/></symbol>
     <symbol id="redo" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 .5 6M4 4v6h6"/></symbol>
     <symbol id="blade" viewBox="0 0 24 24"><path d="m8 13 9-10 5-1-1 5-10 9m-5-5 7 7M3 21l6-6m-7 4 3 3"/></symbol>
+    <symbol id="bag" viewBox="0 0 24 24"><path d="M8 5V4a4 3 0 0 1 8 0v1M6 5h12a3 3 0 0 1 3 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a3 3 0 0 1 3-3Zm-3 5 7 3m4 0 7-3M7 13v5m10-5v5"/><path d="m12 10 2.5 3L12 16l-2.5-3Z"/></symbol>
+    <symbol id="group" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.4"/><path d="M6.5 21v-3a5.5 5.5 0 0 1 11 0v3ZM18 4.5a3 3 0 1 1 0 5.5m1 3q4 0 4 5h-2M6 4.5a3 3 0 1 0 0 5.5M5 13q-4 0-4 5h2"/></symbol>
+    <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="6.6" r="4.1"/><path d="M4.6 21v-3a7.4 7.4 0 0 1 14.8 0v3Z"/></symbol>
+    <symbol id="map" viewBox="0 0 24 24"><path d="M2 5 9 2l6 3 7-3v16l-7 3-6-3-7 3Zm7-3v6m0 7v3m6-13v4m0 6v6M6 12h1m9-1 3-2m-7 2-1 1"/></symbol>
+    <symbol id="forge" viewBox="0 0 24 24"><path d="M2 7h9l3-3h7v6h-4c-2 0-3 3-3 5l5 4v1H6v-1l4-4c0-2-1-3-2-4q-4 0-6-4ZM7 8h5"/></symbol>
+    <symbol id="quest" viewBox="0 0 24 24"><path d="M5 3h14c-2 1-2 2.5-2 4v10q0 4-3 4H4c1-1 2-2.5 2-4V7q0-4-3-4Zm12 5h5V6q0-3-3-3M4 21q-2 0-2-4h11q0 4 2 4M9 8h5m-5 4h4"/></symbol>
+    <symbol id="portal" viewBox="0 0 24 24"><path d="M5 19H2V11a10 9 0 0 1 20 0v8h-3M2 22h20M6 17v-6a6 5.5 0 0 1 12 0v6m-6-7 2 4-2 4-2-4Z"/></symbol>
+    <symbol id="ok" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="train" viewBox="0 0 24 24"><path d="M3 18 18 3l4-1-1 4L6 21M9 14l2 4M8 13l-4-2m12 3 5 5m-3-8 3 1m-7 5-1 4M10 7 6 3 2 2l1 4 4 4"/></symbol>
     <symbol id="shine" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="m12 0 3 9 9 3-9 3-3 9-3-9-9-3 9-3Z"/></symbol>
     <symbol id="sigil" viewBox="0 0 160 120">
       <g id="pinion" fill="currentColor" stroke="none">
@@ -51,6 +61,7 @@
       <div id="field" aria-hidden="true">
         <div id="pain"></div>
         <div id="damage"></div>
+        <div id="names"></div>
         <div id="warning" hidden><b>!</b><span></span><i></i></div>
         <div id="combo" hidden><strong></strong><b>HIT</b><small></small><i></i></div>
         <div id="cast" hidden></div>
@@ -75,7 +86,8 @@
         </div>
         <p id="description">Lompati pulau di atas awan.<br>Taklukkan Sunwarden di Takhta Surya.</p>
         <div id="record" hidden></div>
-        <button id="start" data-action="start" class="primary"><svg><use href="#blade"/></svg>Mulai Dungeon<kbd>Enter</kbd></button>
+        <button id="visit" data-action="city" class="primary"><svg><use href="#portal"/></svg>Masuk Lazuardi<kbd>L</kbd></button>
+        <button id="start" data-action="start" class="secondary"><svg><use href="#blade"/></svg>Latihan Dungeon<kbd>Enter</kbd></button>
         <div class="utility">
           <button data-action="help"><svg><use href="#book"/></svg>Panduan</button>
           <button data-action="options"><svg><use href="#gear"/></svg>Pengaturan</button>
@@ -84,6 +96,9 @@
       <a id="classic" href="./jejak-fajar.html"><svg><use href="#arrow"/></svg> Jejak Fajar <small>0.2</small></a>
       <div class="hero-caption"><svg><use href="#shine"/></svg>Arka<span>Pendekar Orison</span></div>
     </section>
+    <section id="city" aria-label="Kota Lazuardi" hidden></section>
+    <dialog id="station" aria-labelledby="stationTitle"></dialog>
+    <dialog id="friends" aria-label="Party"></dialog>
     <section id="hud" aria-label="Pertarungan">
       <div class="fighter" id="hero">
         <div class="portrait"><img src="./assets/arka.webp" alt=""></div>
@@ -108,6 +123,9 @@
       </div>
       <div id="crossing" hidden><span>Seberangi pulau terapung</span><b>Menuju Takhta Surya <svg><use href="#dash"/></svg></b></div>
       <div id="notice" role="status" hidden></div>
+      <div id="branch" hidden><kbd>Z</kbd><kbd>Z</kbd><b>X</b> Sapu <b>↑X</b> Lontar</div>
+      <div id="squad" hidden></div>
+      <div id="linkState" role="status" hidden></div>
       <div id="counter" role="status" hidden>Hindar sempurna · <kbd>Z</kbd> Balas Fajar<i></i></div>
       <button id="endReplay" data-action="endReplay" hidden><svg><use href="#play"/></svg> Tayangan ulang <span>Akhiri</span></button>
       <div id="movement">
@@ -136,7 +154,7 @@
       <button class="circle" id="back" aria-label="Kembali" data-action="back"><svg><use href="#close"/></svg></button>
       <section id="pausePage" hidden>
         <div class="eyebrow" id="place"></div>
-        <h2>Jeda</h2>
+        <h2 id="pauseTitle">Jeda</h2>
         <div class="filigree"><svg><use href="#shine"/></svg></div>
         <p id="goal"></p>
         <div class="actions">
@@ -146,6 +164,7 @@
             <button data-action="help"><svg><use href="#book"/></svg>Panduan</button>
             <button data-action="options"><svg><use href="#gear"/></svg>Pengaturan</button>
           </div>
+          <button data-action="city" class="plain" hidden>Kembali ke kota</button>
           <button data-action="menu" class="plain">Menu Utama</button>
         </div>
       </section>
@@ -154,8 +173,11 @@
         <h2>Panduan</h2>
         <div class="guide">
           <p id="walkTip"></p>
+          <p><strong>Lazuardi</strong> · Bergerak dengan A/D atau ketuk jalan. Gunakan E atau pilih penanda. Terima misi Nara, lalu pilih gerbang atau M untuk peta. Latihan Dungeon di menu tidak mengubah progres.</p>
+          <p><strong>Akhir kombo</strong> · Saat tebasan Z kedua, tekan X untuk menyapu kawanan atau ↑ lalu X untuk melontarkan satu target. Di layar sentuh, ketuk ↑ lalu X atau arahkan tuas ke atas sambil mengetuk X.</p>
           <p><strong>Kombo udara</strong> · Dekati lawan, tekan <b>2</b> lalu tahan <b>Z</b>. Sambung dengan <b>X</b> untuk menukik. Tebasan biasa memulihkan mana.</p>
           <p><strong>Serang balik</strong> · Hindar saat peringatan berpendar emas, lalu tekan <b>Z</b> di tanah. Balas Fajar, <b>2</b> dan <b>R</b> menembus pertahanan.</p>
+          <p><strong>Titian Awan</strong> · Ikuti pijakan batu atau lompat lagi di puncak lompatan untuk mencapai jalur biru dan peti. Anggota party berkumpul saat pemain pertama mencapai takhta.</p>
         </div>
         <div id="reference"></div>
         <p id="rankTip"></p>
@@ -190,8 +212,11 @@
           <div><dt>Kombo terbaik</dt><dd id="best"></dd></div>
         </dl>
         <p id="details"></p>
+        <div id="loot" hidden></div>
         <div class="actions">
           <button data-action="start" class="primary"><svg><use href="#redo"/></svg>Main Lagi</button>
+          <button data-action="city" class="secondary" hidden>Kembali ke kota</button>
+          <button data-action="loot" class="secondary" hidden><svg><use href="#bag"/></svg>Lihat hadiah</button>
           <button data-action="replay" class="secondary"><svg><use href="#play"/></svg>Tonton Ulang</button>
           <button data-action="menu" class="secondary">Menu Utama</button>
         </div>

@@ -6,6 +6,15 @@ export const islands = [
   { left: 28.2, right: 50, top: 0 }
 ]
 
+export const skyway = [
+  { left: 15.15, right: 17.86, top: 2.95 },
+  { left: 19.12, right: 22.66, top: 3.92 },
+  { left: 24.14, right: 26.68, top: 3.12 }
+]
+
+export const highRoad = [...islands, ...skyway]
+export const chestIsland = islands.length + 1
+
 export const clamp = (x: number, min: number, max: number) => Math.max(min, Math.min(max, x))
 export const smooth = (x: number) => {
   const t = clamp(x, 0, 1)
